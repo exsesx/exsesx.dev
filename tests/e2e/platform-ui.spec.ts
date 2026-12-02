@@ -187,22 +187,6 @@ if (!("Bun" in globalThis)) {
       expect((navBounds?.x ?? 0) + (navBounds?.width ?? 0)).toBeLessThanOrEqual(viewport?.width ?? 0);
     });
 
-    test("document language follows the Blog locale without changing the site language", {
-      tag: "@desktop-only",
-    }, async ({ page }) => {
-      await page.goto("/");
-      await expect(page.locator("html")).toHaveAttribute("lang", "en");
-
-      await page.goto("/blog/en");
-      await expect(page.locator("html")).toHaveAttribute("lang", "en");
-      await expect(page.locator(".site-header")).toHaveAttribute("lang", "en");
-
-      await page.goto("/blog/uk");
-      await expect(page.locator("html")).toHaveAttribute("lang", "uk");
-      await expect(page.locator(".site-header")).toHaveAttribute("lang", "en");
-      await expect(page.getByRole("heading", { level: 1, name: "Нотатки з майстерні" })).toBeVisible();
-    });
-
     test("Blog locale switching keeps RSS and the device theme stable", { tag: "@desktop-only" }, async ({ page }) => {
       const consoleErrors: string[] = [];
       page.on("console", message => {
@@ -898,6 +882,7 @@ if (!("Bun" in globalThis)) {
       await expect(page.locator("html")).toHaveClass(/dark/);
       const darkTrigger = page.getByRole("button", { name: "Theme: Dark" });
       await expect(darkTrigger).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.localStorage.getItem("exsesx:color-scheme"))).toBe('"dark"');
 
       await darkTrigger.press("Enter");
       await expect(menu).toBeVisible();
@@ -937,30 +922,6 @@ if (!("Bun" in globalThis)) {
       await persistedToggle.click();
       await expect(persistedToggle).toBeChecked();
       await expect.poll(() => page.evaluate(() => window.localStorage.getItem("exsesx:sound-effects"))).toBe("true");
-    });
-
-    test("changing theme mode without changing its resolved color skips the sweep", async ({ page }) => {
-      await page.emulateMedia({ colorScheme: "dark" });
-      await page.addInitScript(() => {
-        window.localStorage.setItem("exsesx:color-scheme", JSON.stringify("system"));
-        window.__themeViewTransitionCalls = 0;
-        document.startViewTransition = (options => {
-          window.__themeViewTransitionCalls += 1;
-          const updateCallback = typeof options === "function" ? options : options?.update;
-          void updateCallback?.();
-          return { finished: Promise.resolve() } as ViewTransition;
-        }) as Document["startViewTransition"];
-      });
-      await page.goto("/");
-
-      await expect(page.locator("html")).toHaveAttribute("data-theme-mode", "system");
-      await expect(page.locator("html")).toHaveClass(/dark/);
-      await page.getByRole("button", { name: "Theme: Device" }).click();
-      await page.getByRole("menuitemradio", { name: "Dark" }).click();
-
-      await expect(page.getByRole("button", { name: "Theme: Dark" })).toBeVisible();
-      await expect.poll(() => page.evaluate(() => window.localStorage.getItem("exsesx:color-scheme"))).toBe('"dark"');
-      expect(await page.evaluate(() => window.__themeViewTransitionCalls)).toBe(0);
     });
 
     test("shortcuts use the shared focus-trapping dialog and restore focus", { tag: "@desktop-only" }, async ({

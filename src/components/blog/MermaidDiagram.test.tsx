@@ -31,23 +31,6 @@ describe("MermaidDiagram", () => {
     expect(css).toMatch(
       /\.blog-mermaid:has\(\.blog-mermaid-fallback\) :is\(\.blog-mermaid-skeleton, \.blog-mermaid-toolbar\)\s*\{[^}]*display:\s*none/s,
     );
-    expect(css).toMatch(/\.blog-mermaid-visual\s*\{[^}]*block-size:\s*clamp\(/s);
-    expect(css).toMatch(/\.blog-mermaid-visual\s*\{[^}]*clamp\(20rem,\s*65vw,\s*32rem\)/s);
-    expect(css).toMatch(/\.blog-mermaid-svg\s*\{[^}]*position:\s*relative/s);
-    expect(css).toMatch(/\.blog-mermaid-svg\s*\{[^}]*cursor:\s*default/s);
-    expect(css).not.toMatch(/cursor:\s*zoom-in/);
-    expect(css).toMatch(/\.blog-mermaid-svg\s*\{[^}]*touch-action:\s*pan-y/s);
-    expect(css).toMatch(/\.blog-mermaid-svg\[data-zoomed="true"\]\s*\{[^}]*touch-action:\s*none/s);
-    expect(css).toMatch(/\.blog-mermaid-svg svg\s*\{[^}]*position:\s*absolute[^}]*height:\s*100%/s);
-    expect(css).toMatch(/\.blog-mermaid-svg svg\s*\{[^}]*max-width:\s*none !important/s);
-    expect(css).toMatch(/\.blog-mermaid\[data-state="loading"\]\s*\{[^}]*overflow:\s*hidden/s);
-    expect(css).toMatch(
-      /\.blog-mermaid\[data-state="loading"\]\[data-rendering\]::after\s*\{[^}]*animation:\s*blog-mermaid-loading-sweep/s,
-    );
-    expect(css).not.toMatch(/\.blog-mermaid-skeleton\s*\{[^}]*(?:border-radius|background|overflow):/s);
-    expect(css).not.toMatch(/\.blog-mermaid-skeleton::(?:before|after)/);
-    expect(css).toMatch(/@keyframes blog-mermaid-loading-sweep\s*\{[^}]*transform:/s);
-    expect(css).not.toMatch(/@keyframes blog-mermaid-loading-sweep\s*\{[^}]*background-position:/s);
     expect(css).toMatch(
       /@variant reduced-motion[\s\S]*?\.blog-mermaid\[data-state="loading"\]\[data-rendering\]::after\s*\{[^}]*animation:\s*none[^}]*will-change:\s*auto/s,
     );

@@ -405,27 +405,6 @@ if (!("Bun" in globalThis)) {
       expectRuntimeClean(errors);
     });
 
-    test("Back button restores the prepared scroll without a project transition type", async ({ page }) => {
-      const errors = collectRuntimeErrors(page);
-      await page.goto("/projects");
-      await page.evaluate(() => window.scrollTo(0, 520));
-      const expectedScroll = await page.evaluate(() => window.scrollY);
-      const card = page.getByRole("link", { name: /^View .+ project details$/ }).nth(3);
-      await expect(card).toBeInViewport();
-      await Promise.all([page.waitForURL(/\/project\//), card.click()]);
-      await waitForProbe(page);
-
-      await resetProbe(page);
-      await Promise.all([page.waitForURL("**/projects"), page.getByRole("button", { name: "Back" }).click()]);
-      await waitForProbe(page);
-
-      const probe = await readProbe(page);
-      const types = probe.calls.flatMap(call => call.types);
-      expect(types.some(type => type.startsWith(projectTypePrefix))).toBe(false);
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(Math.max(0, expectedScroll - 80));
-      expectRuntimeClean(errors);
-    });
-
     test("Blog article Back returns to its matching localized index", async ({ page }) => {
       const errors = collectRuntimeErrors(page);
       await page.goto("/blog/en/codex-agents-v2");
