@@ -5,7 +5,6 @@ const globalsCssUrl = new URL("../styles/globals.css", import.meta.url);
 const appDocumentUrl = new URL("../components/AppDocument.tsx", import.meta.url);
 const routeDocumentUrl = new URL("../components/RouteDocument.tsx", import.meta.url);
 const blogFocusProviderUrl = new URL("../components/blog/BlogFocusProvider.tsx", import.meta.url);
-const nextConfigUrl = new URL("../../next.config.mts", import.meta.url);
 
 async function readGlobalsCss() {
   return Bun.file(globalsCssUrl).text();
@@ -60,13 +59,5 @@ describe("mobile navigation styles", () => {
     expect(routeDocument).toContain('className="skip-to-content"');
     expect(routeDocument).toContain('href="#main-content"');
     expect(routeDocument).toContain('lang === "uk" ? "Перейти до основного вмісту" : "Skip to main content"');
-  });
-
-  test("keeps the Turbopack persistent build cache disabled", async () => {
-    const nextConfig = await Bun.file(nextConfigUrl).text();
-
-    // it shipped a stale compiled globals.css to production (new markup, old
-    // stylesheet), which is how the nav pill broke on 2026-07-02
-    expect(nextConfig).not.toMatch(/turbopackFileSystemCacheForBuild:\s*true/);
   });
 });

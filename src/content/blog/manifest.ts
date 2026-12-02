@@ -13,6 +13,8 @@ import switchingFromFishToNushell from "./switching-from-fish-to-nushell/post";
 import type { AnalyzedBlogPostSummary, BlogLocale, BlogPost, BlogPostEntry, BlogPostSummary } from "./types";
 import umbraLightDarkWallpapers from "./umbra-light-dark-wallpapers/post";
 
+const BLOG_SOURCE_DIRECTORY = "src/content/blog";
+
 const posts: readonly BlogPost[] = [
   macosTilingWindowManagers,
   safariMcp,
@@ -99,7 +101,9 @@ export function getAllBlogPosts(options: BlogPostQueryOptions = {}): BlogPostSum
 }
 
 export async function analyzeBlogPost(article: BlogPostEntry) {
-  const source = await readFile(path.join(process.cwd(), article.sourcePath), "utf8");
+  // A fixed directory prefix keeps Turbopack from tracing the whole project into every Blog function.
+  const sourcePath = path.relative(BLOG_SOURCE_DIRECTORY, article.sourcePath);
+  const source = await readFile(path.join(process.cwd(), BLOG_SOURCE_DIRECTORY, sourcePath), "utf8");
 
   return analyzeMdxSource(source);
 }
