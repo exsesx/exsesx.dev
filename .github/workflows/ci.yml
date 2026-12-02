@@ -16,6 +16,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
+      - uses: actions/setup-go@v7
+        with:
+          go-version: 1.27.4
+          cache: false
       - run: bun install --frozen-lockfile
       - name: Dependency dedupe check
         run: bun dedupe --check
@@ -50,6 +54,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
+      - uses: actions/setup-go@v7
+        with:
+          go-version: 1.27.4
+          cache: false
       - run: bun install --frozen-lockfile
       - name: Build
         run: bun run build

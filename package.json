@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "bun test",
+    "test": "bun test && go test ./src/app/api/resume/pdf/route.go ./src/app/api/resume/pdf/route_test.go",
     "test:e2e": "playwright test",
     "test:motion": "playwright test tests/e2e/route-motion.spec.ts",
     "start": "next start",
