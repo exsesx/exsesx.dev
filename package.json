@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack",
-    "typecheck": "next typegen --webpack && tsc --noEmit",
+    "build": "next build",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "bun test",
     "test:e2e": "playwright test",
     "test:motion": "playwright test tests/e2e/route-motion.spec.ts",

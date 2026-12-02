@@ -43,8 +43,8 @@ Biome and MDX checks, typecheck, execute the Bun test suite, build for productio
 and run the browser tests on every push to `main` and on pull requests. The
 route-motion browser contract can also be run locally with `bun run test:motion`.
 
-Production builds use Webpack. This preserves the build path chosen after
-Turbopack compilation deadlocked in this project during the 16.3 preview.
+Production builds use Turbopack, the Next.js default. The persistent Turbopack
+build cache stays off because it once deployed a stale stylesheet.
 
 ## Production
 
