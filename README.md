@@ -16,17 +16,20 @@ Built with Next.js 16 and React 19, deployed on [Vercel](https://vercel.com).
 
 ## Development
 
-Use Node.js 22.12 or newer. Blog diagrams use Mermaid flowchart syntax rendered
-by Pele. Their colors follow the site's CSS theme, and their layouts adapt to
-the available width while retaining the custom zoom and pan controls.
+Use Node.js 22.12 or newer and Go 1.24 or newer. Blog diagrams use Mermaid
+flowchart syntax rendered by Pele. Their colors follow the site's CSS theme, and
+their layouts adapt to the available width while retaining the custom zoom and
+pan controls.
 
 ```shell
 bun install
 bun run dev
 ```
 
-The CV endpoint (`/api/resume/pdf`) proxies a resume from RXResume and needs
-`RXRESUME_API_KEY` set — copy `.env.example` to `.env` and fill it in.
+The CV endpoint (`/api/resume/pdf`) is an experimental Go Route Handler
+(`route.go`, `experimental.goRoutes`); Go must be on `PATH` for `dev` and
+`build`. It proxies a resume from RXResume and needs `RXRESUME_API_KEY` set —
+copy `.env.example` to `.env` and fill it in.
 
 ## Verification
 

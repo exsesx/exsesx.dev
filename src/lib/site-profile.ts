@@ -1,3 +1,5 @@
+import resumeRoute from "@/app/api/resume/pdf/download.json";
+
 export const SITE_PROFILE = {
   name: "Oleh Vanin",
   domain: "exsesx.dev",
@@ -15,10 +17,8 @@ export const SITE_PROFILE = {
     linkedin: "https://www.linkedin.com/in/exsesx/",
     booking: "https://cal.com/exsesx/meet",
   },
-  resume: {
-    path: "/api/resume/pdf",
-    filename: "Oleh Vanin CV.pdf",
-  },
+  // Shared with the Go CV route, which embeds the same file.
+  resume: resumeRoute,
 } as const;
 
 export const PROFILE_SNAPSHOT_STATS = [
