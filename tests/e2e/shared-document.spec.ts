@@ -53,6 +53,10 @@ if (!("Bun" in globalThis)) {
         skipLink: "Перейти до основного вмісту",
       });
 
+      // The Blog locale owns the document language; the site header keeps speaking English.
+      await expect(page.locator(".site-header")).toHaveAttribute("lang", "en");
+      await expect(page.getByRole("heading", { level: 1, name: "Нотатки з майстерні" })).toBeVisible();
+
       await Promise.all([page.waitForURL(/\/$/), page.locator('header a[href="/"]').first().click()]);
 
       expect(await readDocument()).toEqual({

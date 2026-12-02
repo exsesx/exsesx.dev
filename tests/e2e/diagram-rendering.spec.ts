@@ -7,25 +7,54 @@ const ARTICLES = [
 ];
 
 async function selectTheme(page: Page, theme: "Light" | "Dark") {
+  const root = page.locator("html");
   const trigger = page.getByRole("button", { name: /^Theme:/ });
+  const menu = page.getByRole("menu");
+  const option = menu.getByRole("menuitemradio", { name: theme, exact: true });
+  const mode = theme.toLowerCase();
 
-  const option = page.getByRole("menuitemradio", { name: theme, exact: true });
-
-  // Focusing the diagram starts a smooth scroll that can land after the jump
-  // to the top and hide the Blog header again, even between the visibility
-  // check and the click, so retry until the menu is actually open.
+  // A smooth scroll can land after the jump to the top, which hides the Blog header and closes the menu, and a
+  // closing menu keeps its options on screen until its exit ends. So the trigger says whether the menu is open, and
+  // the whole pick retries until the mode is applied.
   await expect(async () => {
+    if ((await root.getAttribute("data-theme-mode")) === mode) {
+      return;
+    }
+
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(trigger).toBeVisible({ timeout: 500 });
 
-    if (!(await option.isVisible())) {
+    if ((await trigger.getAttribute("aria-expanded")) !== "true") {
       await trigger.click({ timeout: 1_000 });
     }
 
-    await expect(option).toBeVisible({ timeout: 500 });
+    await option.click({ timeout: 1_000 });
+    await expect(root).toHaveAttribute("data-theme-mode", mode, { timeout: 1_000 });
   }).toPass();
-  await option.click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme-mode", theme.toLowerCase());
+
+  // The next pick must not meet this menu while it is still closing.
+  await expect(menu).toBeHidden();
+}
+
+// Readers get back to the Blog header with the floating Scroll to top button. Its smooth scroll is over once the
+// button hands pointer focus back to the control the reader left, here the diagram's camera.
+async function returnToTopWithScrollTopButton(page: Page, focusOwner: Locator) {
+  const scrollTop = page.getByTestId("blog-scroll-top");
+
+  // The button is offered a full viewport into the article, however high the diagram sits in this layout.
+  await page.evaluate(() => {
+    const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+
+    if (window.scrollY < viewportHeight) {
+      window.scrollTo({ top: Math.ceil(viewportHeight), behavior: "instant" });
+    }
+  });
+  await expect(scrollTop).toBeVisible();
+  await scrollTop.click();
+
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(1);
+  await expect(scrollTop).toBeHidden();
+  await expect(focusOwner).toBeFocused();
 }
 
 type SkeletonWindow = Window & { diagramSkeletonHeight?: number };
@@ -209,6 +238,7 @@ if (!("Bun" in globalThis)) {
       await expect(svg).not.toHaveAttribute("viewBox", centeredViewBox ?? "");
       const pannedViewBox = await svg.getAttribute("viewBox");
 
+      await returnToTopWithScrollTopButton(page, viewport);
       await selectTheme(page, "Dark");
       await expect.poll(() => readDiagramColors(svg)).not.toEqual(lightColors);
       expect(await originalSvg?.evaluate(element => element.isConnected)).toBe(true);

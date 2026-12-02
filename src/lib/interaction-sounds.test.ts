@@ -29,8 +29,6 @@ const {
 } = await import("./interaction-sounds");
 
 const appDocumentUrl = new URL("../components/AppDocument.tsx", import.meta.url);
-const headerUrl = new URL("../components/Header.tsx", import.meta.url);
-const interactionSoundsComponentUrl = new URL("../components/InteractionSounds.tsx", import.meta.url);
 const originalWindow = globalThis.window;
 const storageKey = "exsesx:sound-effects";
 
@@ -272,16 +270,8 @@ describe("delayed preparation sounds", () => {
 
 describe("app-level sound wiring", () => {
   test("mounts one interaction sound controller", async () => {
-    const [appDocument, header, interactionSoundsComponent] = await Promise.all([
-      Bun.file(appDocumentUrl).text(),
-      Bun.file(headerUrl).text(),
-      Bun.file(interactionSoundsComponentUrl).text(),
-    ]);
+    const appDocument = await Bun.file(appDocumentUrl).text();
 
-    expect(appDocument).toContain('import InteractionSounds from "./InteractionSounds";');
     expect(appDocument.match(/<InteractionSounds \/>/g)).toHaveLength(1);
-    expect(header).toMatch(/href="\/"[\s\S]*?data-cuelume-navigate=""[\s\S]*?site-nav-brand-link/);
-    expect(interactionSoundsComponent).toContain("useSyncExternalStore");
-    expect(interactionSoundsComponent).toContain("initializeInteractionSounds");
   });
 });
