@@ -15,17 +15,17 @@ import (
 
 const maxPDFBytes = 10 << 20
 
-// resume.json is shared with SITE_PROFILE in src/lib/site-profile.ts, so the CV filename has one source.
+// download.json is shared with SITE_PROFILE in src/lib/site-profile.ts, so the CV filename has one source.
 //
-//go:embed resume.json
-var resumeJSON []byte
+//go:embed download.json
+var downloadJSON []byte
 
 var resume = func() (profile struct {
 	Path     string `json:"path"`
 	Filename string `json:"filename"`
 }) {
-	if err := json.Unmarshal(resumeJSON, &profile); err != nil || profile.Filename == "" {
-		panic("route: resume.json must define a filename")
+	if err := json.Unmarshal(downloadJSON, &profile); err != nil || profile.Filename == "" {
+		panic("route: download.json must define a filename")
 	}
 
 	return profile

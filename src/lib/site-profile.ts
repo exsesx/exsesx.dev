@@ -1,4 +1,4 @@
-import resumeRoute from "@/app/api/resume/pdf/resume.json";
+import resumeRoute from "@/app/api/resume/pdf/download.json";
 
 export const SITE_PROFILE = {
   name: "Oleh Vanin",
