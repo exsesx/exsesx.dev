@@ -14,7 +14,7 @@ func TestPDF(t *testing.T) {
 		if r.URL.Path != "/api/openapi/resumes/example/pdf" || r.Header.Get("x-api-key") != "fixture" || r.Header.Get("Accept") != "application/pdf" {
 			t.Error("unexpected upstream request")
 		}
-		fmt.Fprint(w, pdf)
+		_, _ = fmt.Fprint(w, pdf)
 	}))
 	defer upstream.Close()
 	t.Setenv("RXRESUME_API_KEY", "fixture")
@@ -41,7 +41,7 @@ func TestPDFErrors(t *testing.T) {
 		want int
 	}{
 		{"missing key", "", func(http.ResponseWriter, *http.Request) { t.Error("unexpected fetch") }, 500},
-		{"invalid PDF", "fixture", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "private upstream response") }, 502},
+		{"invalid PDF", "fixture", func(w http.ResponseWriter, _ *http.Request) { _, _ = fmt.Fprint(w, "private upstream response") }, 502},
 		{"redirect", "fixture", func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path == "/other" {
 				t.Error("redirect followed")
@@ -50,7 +50,7 @@ func TestPDFErrors(t *testing.T) {
 		}, 502},
 		{"oversized stream", "fixture", func(w http.ResponseWriter, _ *http.Request) {
 			w.(http.Flusher).Flush()
-			fmt.Fprint(w, "%PDF-", strings.Repeat("x", maxPDFBytes))
+			_, _ = fmt.Fprint(w, "%PDF-", strings.Repeat("x", maxPDFBytes))
 		}, 502},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -48,7 +48,8 @@ func servePDF(w http.ResponseWriter, r *http.Request, client *http.Client) {
 	w.Header().Set("Content-Length", strconv.Itoa(len(pdf)))
 	w.Header().Set("Content-Disposition", disposition+`; filename="Oleh Vanin CV.pdf"`)
 	w.Header().Set("Cache-Control", "public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400")
-	w.Write(pdf)
+	// A failed write means the client disconnected; there is no one left to tell.
+	_, _ = w.Write(pdf)
 }
 
 func fetchPDF(r *http.Request, client *http.Client, key string) ([]byte, bool) {
@@ -83,7 +84,7 @@ func fetchPDF(r *http.Request, client *http.Client, key string) ([]byte, bool) {
 	if err != nil {
 		return nil, false
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 
 	if res.StatusCode < 200 || res.StatusCode >= 300 || res.ContentLength > maxPDFBytes {
 		return nil, false
@@ -97,5 +98,5 @@ func writeError(w http.ResponseWriter, status int, message string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(map[string]string{"error": message})
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
 }
