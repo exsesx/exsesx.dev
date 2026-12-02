@@ -1,3 +1,4 @@
+// Package route serves the CV PDF at /api/resume/pdf, proxied from RXResume.
 package route
 
 import (
