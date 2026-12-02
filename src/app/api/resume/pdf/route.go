@@ -3,6 +3,7 @@ package route
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -13,6 +14,22 @@ import (
 )
 
 const maxPDFBytes = 10 << 20
+
+// resume.json is shared with SITE_PROFILE in src/lib/site-profile.ts, so the CV filename has one source.
+//
+//go:embed resume.json
+var resumeJSON []byte
+
+var resume = func() (profile struct {
+	Path     string `json:"path"`
+	Filename string `json:"filename"`
+}) {
+	if err := json.Unmarshal(resumeJSON, &profile); err != nil || profile.Filename == "" {
+		panic("route: resume.json must define a filename")
+	}
+
+	return profile
+}()
 
 var resumeClient = &http.Client{
 	Timeout: 10 * time.Second,
@@ -46,7 +63,7 @@ func servePDF(w http.ResponseWriter, r *http.Request, client *http.Client) {
 
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Length", strconv.Itoa(len(pdf)))
-	w.Header().Set("Content-Disposition", disposition+`; filename="Oleh Vanin CV.pdf"`)
+	w.Header().Set("Content-Disposition", disposition+`; filename="`+resume.Filename+`"`)
 	w.Header().Set("Cache-Control", "public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400")
 	// A failed write means the client disconnected; there is no one left to tell.
 	_, _ = w.Write(pdf)
