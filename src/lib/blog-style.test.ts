@@ -28,16 +28,16 @@ describe("Blog production styles", () => {
 
     expect(css).toMatch(/\.blog-prose li > a:not\(\.source-link\) \{[^}]*text-decoration-line:\s*underline/s);
     expect(css).toMatch(/\.source-link-label \{[^}]*text-decoration-line:\s*underline/s);
-    expect(blogCss).toContain("a:not(.source-link):is(:hover, :focus-visible)");
-    expect(blogCss).toContain(".source-link:is(:hover, :focus-visible) .source-link-label");
-    expect(blogCss).toContain(".blog-back-link:is(:hover, :focus-visible)");
+    expect(blogCss).toContain("a:not(.source-link) {\n  @variant interact");
+    expect(blogCss).toContain(".source-link {\n  @variant interact {\n    & .source-link-label");
+    expect(blogCss).toContain(".blog-back-link {\n  @variant interact");
   });
 
   test("keeps compact Blog controls smaller on precise pointers and touch-friendly elsewhere", async () => {
     const css = await Bun.file(globalsCssUrl).text();
 
     expect(css).toMatch(/\.blog-locale-link::before\s*\{[^}]*inset:\s*-0\.25rem 0/s);
-    expect(css).toMatch(/\.blog-code-action\s*\{[^}]*width:\s*2\.5rem;[^}]*height:\s*2\.5rem/s);
+    expect(css).toMatch(/\.blog-code-action\s*\{[^}]*width:\s*2\.75rem;[^}]*height:\s*2\.75rem/s);
     expect(css).toMatch(
       /@media \(hover: hover\) and \(pointer: fine\)\s*\{[\s\S]*?\.blog-code-action\s*\{[^}]*width:\s*2\.25rem;[^}]*height:\s*2\.25rem/s,
     );

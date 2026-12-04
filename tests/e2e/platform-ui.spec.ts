@@ -493,7 +493,7 @@ if (!("Bun" in globalThis)) {
       ]);
       // The actions sit in the header row, above the code, so no line can run underneath them.
       expect((toolbarBounds?.y ?? 0) + (toolbarBounds?.height ?? 0)).toBeLessThanOrEqual((preBounds?.y ?? 0) + 0.5);
-      const expectedButtonSize = isMobile ? 40 : 36;
+      const expectedButtonSize = isMobile ? 44 : 36;
       expect(wrapBounds?.width).toBeCloseTo(expectedButtonSize, 1);
       expect(wrapBounds?.height).toBeCloseTo(expectedButtonSize, 1);
       expect(copyBounds?.width).toBeCloseTo(expectedButtonSize, 1);

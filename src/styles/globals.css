@@ -3,6 +3,19 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Keep press and focus feedback on every device. A secondary trackpad can hover too. */
+@custom-variant interact {
+  &:is(:active, :focus-visible) {
+    @slot;
+  }
+
+  @media (any-hover: hover) and (any-pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 /*
  * One motion gate. Motion is reduced when the OS asks for it or when the
  * visitor turns Motion off in the theme menu, which the no-flash script marks
@@ -51,8 +64,8 @@
 }
 
 /*
- * Metric-matched stand-ins for the first paint, before MonoLisa arrives
- * (font-display: swap). The system faces set far narrower, so a cold load
+ * Metric-matched stand-ins for visits where MonoLisa misses first paint
+ * (font-display: optional). The system faces set far narrower, so a cold load
  * wrapped the article title onto fewer lines and swapping MonoLisa in pushed
  * the page down. These faces scale a local font to MonoLisa's widths and give
  * it MonoLisa's vertical metrics (ascent 1040, descent 340, no line gap, at
@@ -544,7 +557,7 @@ select {
   font-weight: 800;
   line-height: var(--text-section--line-height);
   letter-spacing: -0.025em;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
@@ -2164,9 +2177,11 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
   content: "";
 }
 
-.blog-locale-link:is(:hover, :focus-visible) {
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+.blog-locale-link {
+  @variant interact {
+    color: var(--foreground);
+    background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  }
 }
 
 .blog-locale-link:focus-visible,
@@ -2196,9 +2211,11 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
     color var(--duration-press) ease;
 }
 
-.blog-rss-link:is(:hover, :focus-visible) {
-  border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
-  color: var(--accent);
+.blog-rss-link {
+  @variant interact {
+    border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+    color: var(--accent);
+  }
 }
 
 /* The post title is the index row's one link; the title itself is the hover signal. */
@@ -2510,8 +2527,10 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
   transition: transform var(--duration-press) ease;
 }
 
-.blog-back-link:is(:hover, :focus-visible) {
-  color: var(--foreground);
+.blog-back-link {
+  @variant interact {
+    color: var(--foreground);
+  }
 }
 
 .blog-back-link:focus-visible {
@@ -2901,14 +2920,20 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   padding-left: 1rem;
 }
 
-.blog-toc-list a:is(:hover, :focus-visible) {
-  --toc-tick-scale: 0.82;
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+.blog-toc-list a {
+  @variant interact {
+    --toc-tick-scale: 0.82;
+    color: var(--foreground);
+    background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  }
 }
 
-.blog-toc-list a:is(:hover, :focus-visible) .blog-toc-tick {
-  opacity: 0.72;
+.blog-toc-list a {
+  @variant interact {
+    & .blog-toc-tick {
+      opacity: 0.72;
+    }
+  }
 }
 
 /* Inset: the desktop TOC scrolls, so an outside ring loses its left edge to
@@ -2975,9 +3000,13 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
     transform var(--duration-press) var(--ease-out);
 }
 
-.blog-toc-mobile-trigger:is(:hover, :focus-visible) .blog-toc-mobile-face {
-  border-color: color-mix(in oklab, var(--ring) 38%, var(--border));
-  color: var(--accent);
+.blog-toc-mobile-trigger {
+  @variant interact {
+    & .blog-toc-mobile-face {
+      border-color: color-mix(in oklab, var(--ring) 38%, var(--border));
+      color: var(--accent);
+    }
+  }
 }
 
 .blog-toc-mobile-trigger:focus-visible {
@@ -3001,8 +3030,12 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   transition: color var(--duration-press) ease;
 }
 
-.blog-toc-mobile-trigger:is(:hover, :focus-visible) .blog-toc-mobile-icon {
-  color: currentColor;
+.blog-toc-mobile-trigger {
+  @variant interact {
+    & .blog-toc-mobile-icon {
+      color: currentColor;
+    }
+  }
 }
 
 /* Without scripts the drawer can never open, so its trigger gives way to a plain disclosure of the same links. The
@@ -3200,8 +3233,10 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
     transform var(--duration-press) ease;
 }
 
-.blog-toc-drawer-close:is(:hover, :focus-visible) {
-  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+.blog-toc-drawer-close {
+  @variant interact {
+    background: color-mix(in oklab, var(--foreground) 10%, transparent);
+  }
 }
 
 .blog-toc-drawer-close:focus-visible {
@@ -3217,6 +3252,7 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   min-height: 0;
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 0.25rem var(--blog-toc-drawer-inline) calc(1.25rem + env(safe-area-inset-bottom));
   scroll-padding-block: 0.75rem;
 }
@@ -3307,8 +3343,10 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   text-decoration: none;
 }
 
-.blog-prose .heading-anchor:is(:hover, :focus-visible) {
-  color: color-mix(in oklab, var(--foreground) 78%, var(--accent));
+.blog-prose .heading-anchor {
+  @variant interact {
+    color: color-mix(in oklab, var(--foreground) 78%, var(--accent));
+  }
 }
 
 .blog-prose .heading-anchor:focus-visible {
@@ -3377,13 +3415,15 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
     text-decoration-color var(--duration-press) ease;
 }
 
-.blog-prose > a:is(:hover, :focus-visible),
-.blog-prose p > a:not(.source-link):is(:hover, :focus-visible),
-.blog-prose li > a:not(.source-link):is(:hover, :focus-visible) {
-  color: var(--foreground);
-  text-decoration-color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 10%, transparent);
-  box-shadow: 0 0 0 0.14em color-mix(in oklab, var(--accent) 10%, transparent);
+.blog-prose > a,
+.blog-prose p > a:not(.source-link),
+.blog-prose li > a:not(.source-link) {
+  @variant interact {
+    color: var(--foreground);
+    text-decoration-color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 10%, transparent);
+    box-shadow: 0 0 0 0.14em color-mix(in oklab, var(--accent) 10%, transparent);
+  }
 }
 
 .blog-prose > a:focus-visible,
@@ -3567,14 +3607,20 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
     box-shadow var(--source-link-hover-duration) var(--source-link-hover-ease);
 }
 
-.source-link:is(:hover, :focus-visible) {
-  color: var(--foreground);
+.source-link {
+  @variant interact {
+    color: var(--foreground);
+  }
 }
 
-.source-link:is(:hover, :focus-visible) .source-link-label {
-  text-decoration-color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 10%, transparent);
-  box-shadow: 0 0 0 0.14em color-mix(in oklab, var(--accent) 10%, transparent);
+.source-link {
+  @variant interact {
+    & .source-link-label {
+      text-decoration-color: var(--accent);
+      background: color-mix(in oklab, var(--accent) 10%, transparent);
+      box-shadow: 0 0 0 0.14em color-mix(in oklab, var(--accent) 10%, transparent);
+    }
+  }
 }
 
 .source-link:focus-visible {
@@ -3603,10 +3649,14 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
     background-color var(--source-link-hover-duration) var(--source-link-hover-ease);
 }
 
-.source-link:is(:hover, :focus-visible) .source-link-host {
-  border-color: color-mix(in oklab, var(--accent) 38%, var(--border));
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--accent) 8%, var(--background));
+.source-link {
+  @variant interact {
+    & .source-link-host {
+      border-color: color-mix(in oklab, var(--accent) 38%, var(--border));
+      color: var(--foreground);
+      background: color-mix(in oklab, var(--accent) 8%, var(--background));
+    }
+  }
 }
 
 .source-link-icon {
@@ -3811,8 +3861,8 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
 .blog-code-action {
   position: relative;
   display: inline-grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -3829,6 +3879,11 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
     transform var(--duration-press) var(--ease-out);
 }
 
+/* Base UI marks keyboard focus, dismissal and grouped trigger changes as instant. */
+[data-slot="tooltip-content"][data-instant] {
+  animation: none;
+}
+
 .blog-code-action:first-child {
   border-radius: calc(0.625rem - 1px) 0 0 calc(0.625rem - 1px);
 }
@@ -3841,7 +3896,15 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   border-left: 1px solid color-mix(in oklab, var(--border) 76%, transparent);
 }
 
-.blog-code-action:hover,
+@media (any-hover: hover) and (any-pointer: fine) {
+  .blog-code-action:hover,
+  .blog-mermaid-control:hover {
+    color: var(--foreground);
+    background: color-mix(in oklab, var(--muted) 72%, transparent);
+  }
+}
+
+.blog-code-action:active,
 .blog-code-action:focus-visible,
 .blog-code-action[data-copy-state="copied"] {
   color: var(--foreground);
@@ -4175,7 +4238,7 @@ code[data-theme] span {
   border-left: 1px solid color-mix(in oklab, var(--border) 76%, transparent);
 }
 
-.blog-mermaid-control:hover,
+.blog-mermaid-control:active,
 .blog-mermaid-control:focus-visible {
   color: var(--foreground);
   background: color-mix(in oklab, var(--muted) 72%, transparent);
@@ -4532,6 +4595,8 @@ html.dark .blog-figure-image--dark {
     transition: none;
   }
 
+  .blog-toc-mobile-trigger:active .blog-toc-mobile-face,
+  .blog-toc-drawer-close:active,
   .blog-code-action:active {
     transform: none;
   }

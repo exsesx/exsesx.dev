@@ -142,8 +142,11 @@ function ProjectTags({ project }: { project: Project }) {
   return (
     <ul className="flex flex-wrap gap-2" aria-label={`${project.name} focus`}>
       {project.tags.map(tag => (
-        <li key={tag}>
-          <Badge variant="outline" className="h-7 px-3 text-sm font-normal">
+        <li key={tag} className="min-w-0">
+          <Badge
+            variant="outline"
+            className="h-auto min-h-7 max-w-full px-3 text-sm font-normal whitespace-normal wrap-anywhere"
+          >
             {tag}
           </Badge>
         </li>
@@ -201,7 +204,7 @@ export default function HomePage() {
                 data-ascii-avoid=""
               >
                 Software with a{" "}
-                <span className="whitespace-nowrap">
+                <span className="inline-block max-w-full">
                   pulse
                   <PulseTrace />
                 </span>
@@ -330,8 +333,11 @@ export default function HomePage() {
                 <p className="text-pretty text-lead text-muted-foreground">{SITE_PROFILE.introduction}</p>
                 <ul className="flex flex-wrap gap-2" aria-label="Specialties">
                   {specialties.map(specialty => (
-                    <li key={specialty}>
-                      <Badge variant="outline" className="h-7 px-3 text-sm font-normal">
+                    <li key={specialty} className="min-w-0">
+                      <Badge
+                        variant="outline"
+                        className="h-auto min-h-7 max-w-full px-3 text-sm font-normal whitespace-normal wrap-anywhere"
+                      >
                         {specialty}
                       </Badge>
                     </li>
