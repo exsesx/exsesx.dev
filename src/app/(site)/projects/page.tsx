@@ -72,18 +72,7 @@ function ProjectRow({ project, preloadMedia }: { project: Project; preloadMedia:
   );
 }
 
-export default async function Projects({ searchParams }: PageProps<"/projects">) {
-  const preview = process.env.NODE_ENV === "development" ? (await searchParams).data : undefined;
-  let rows = projects;
-  let controls = null;
-
-  if (typeof preview === "string") {
-    const { getPreviewProjects, PreviewControls } = await import("./project-fixtures");
-
-    rows = getPreviewProjects(preview);
-    controls = <PreviewControls selected={preview} />;
-  }
-
+export default function Projects() {
   const structuredData = buildProjectsStructuredData();
 
   return (
@@ -118,14 +107,11 @@ export default async function Projects({ searchParams }: PageProps<"/projects">)
 
         <Container>
           <ol aria-label="Projects" className="motion-rise motion-delay-2 flex flex-col gap-y-14 sm:gap-y-16">
-            {rows.map((project, index) => (
+            {projects.map((project, index) => (
               <ProjectRow key={project.id} project={project} preloadMedia={index === 0} />
             ))}
           </ol>
-          {rows.length === 0 && <p>No projects to show yet.</p>}
         </Container>
-
-        {controls}
 
         <ContactBand id="projects-contact-title" title="Hiring for work like this?">
           Book a short call about your product and team, and we'll see where I fit.

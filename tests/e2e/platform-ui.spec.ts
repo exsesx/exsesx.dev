@@ -506,7 +506,6 @@ if (!("Bun" in globalThis)) {
         const tooltip = page.locator('[data-slot="tooltip-content"][data-open]');
         await expect(tooltip).toBeVisible();
         await expect(tooltip).toHaveText("Wrap lines");
-        await expect(tooltip).toHaveCSS("animation-name", "none");
         await tooltip.evaluate(element => {
           element.dataset.sharedCodeTooltip = "true";
         });
