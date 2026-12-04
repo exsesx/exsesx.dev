@@ -156,7 +156,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const { previousProject, nextProject } = getAdjacentProjects(project);
 
   return (
-    <main id="main-content" tabIndex={-1} className="flex w-full flex-col">
+    <main id="main-content" tabIndex={-1} className="flex w-full flex-col wrap-anywhere">
       {/* The case opens on its name across the page, set on the site's ASCII field. The field's box
           runs from just below the nav's first 64px to the foot of the name (on phones, through the
           gap under it, so the trace beside the name clears the field's bottom fade), and ends above
