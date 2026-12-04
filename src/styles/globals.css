@@ -3,13 +3,13 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Touch gets feedback during the press; only a mouse keeps it on hover. */
+/* Keep press and focus feedback on every device. A secondary trackpad can hover too. */
 @custom-variant interact {
   &:is(:active, :focus-visible) {
     @slot;
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  @media (any-hover: hover) and (any-pointer: fine) {
     &:hover {
       @slot;
     }
@@ -3896,7 +3896,7 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   border-left: 1px solid color-mix(in oklab, var(--border) 76%, transparent);
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (any-hover: hover) and (any-pointer: fine) {
   .blog-code-action:hover,
   .blog-mermaid-control:hover {
     color: var(--foreground);
