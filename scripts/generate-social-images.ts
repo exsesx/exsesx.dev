@@ -3,15 +3,22 @@ import path from "node:path";
 import sharp from "sharp";
 import { getAllBlogPosts } from "../src/content/blog/manifest";
 import type { BlogPostSummary } from "../src/content/blog/types";
-import { ASCII_GLYPHS, ecgHeight, glowFalloff, hashCell, smoothstep, traceGlyphFor } from "../src/lib/ascii-field";
+import {
+  ASCII_GLYPHS,
+  ecgHeight,
+  glowFalloff,
+  hashCell,
+  rippleProfile,
+  smoothstep,
+  traceGlyphFor,
+} from "../src/lib/ascii-field";
 import { BLOG_LOCALE_LABELS, BLOG_UI } from "../src/lib/blog";
 import { type Project, projects } from "../src/lib/projects";
 import { SITE_PROFILE } from "../src/lib/site-profile";
 
 const width = 1200;
 const height = 630;
-const outDir = path.join(process.cwd(), "public/images/og");
-const homeOut = path.join(process.cwd(), "public/images/social-preview.png");
+export const sweepMs = 1400;
 
 const logoPath = "M84 84 168 96 256 334 344 96 428 84 298 430c-4 10-12 16-23 16h-38c-11 0-19-6-23-16Z";
 
@@ -149,6 +156,7 @@ function asciiField(options: {
   accent: string;
   traceStartX?: number;
   beatOffset?: number;
+  elapsed?: number;
 }) {
   const cellWidth = 18;
   const cellHeight = 26;
@@ -203,6 +211,27 @@ function asciiField(options: {
     }
   }
 
+  // The beam traverses the fixed trace. After it passes an R peak, light
+  // travels outward through the existing glyphs without moving the text.
+  const elapsed = options.elapsed ?? -1;
+  const speed = (width - traceStartX) / sweepMs;
+  const headX = traceStartX + speed * elapsed;
+  const headColumn = headX / cellWidth;
+  const headY = traceY(headColumn) ?? options.baselineY;
+  const splashes: { x: number; y: number; age: number }[] = [];
+
+  if (elapsed >= 0) {
+    for (let column = firstTraceColumn; column <= lastColumn; column++) {
+      const x = column * cellWidth;
+      const y = traceY(column);
+      const age = elapsed - (x - traceStartX) / speed;
+
+      if (y !== null && y < options.baselineY - beatAmplitude * 0.8 && age >= 0 && age < 1000) {
+        splashes.push({ x, y, age });
+      }
+    }
+  }
+
   const cells: string[] = [];
 
   for (let row = 0; row < rowCount; row++) {
@@ -217,8 +246,20 @@ function asciiField(options: {
       if (traceGlyph) {
         const traceFade = x < options.startX ? 1 : Math.max(0.35, smoothstep(options.startX, fadeInEnd, x));
 
+        const age = elapsed - (x - traceStartX) / speed;
+        // A short erase gap ahead of the beam separates the redraw from the still trace.
+        let opacity = traceFade;
+        if (elapsed >= 0 && age >= -90 && age < 0) {
+          opacity *= 1 - smoothstep(-90, 0, age) * smoothstep(0, 100, elapsed);
+        } else if (age >= 0 && elapsed >= 0) {
+          opacity += (1 - opacity) * glowFalloff(age, 450);
+        }
+
+        const trail = age >= 0 && elapsed >= 0 ? glowFalloff(age, 450) : 0;
+        const phosphor = trail > 0 ? ` stroke="${options.accent}" stroke-width="${(trail * 2).toFixed(2)}"` : "";
+
         cells.push(
-          `<text x="${x}" y="${textY}" class="field-trace" fill="${options.accent}" fill-opacity="${traceFade.toFixed(2)}">${escapeXml(traceGlyph)}</text>`,
+          `<text${phosphor} x="${x}" y="${textY}" class="field-trace" fill="${options.accent}" fill-opacity="${opacity.toFixed(2)}">${escapeXml(traceGlyph)}</text>`,
         );
         continue;
       }
@@ -233,19 +274,33 @@ function asciiField(options: {
         smoothstep(options.startX, fadeInEnd, x) * smoothstep(0, 110, y) * smoothstep(height + 10, height - 120, y);
       const traceAtColumn = traceY(column);
       const glow = traceAtColumn === null ? 0 : glowFalloff(Math.abs(y - traceAtColumn), glowRadius);
-      const opacity = fade * (0.12 + glow * 0.32);
+      let ripple = 0;
+      for (const splash of splashes) {
+        const behind = splash.age * 0.26 - Math.hypot(x - splash.x, y - splash.y);
+        ripple += Math.max(0, rippleProfile(behind, 34, 46, 120)) * (1 - splash.age / 1000);
+      }
+
+      const opacity = fade * (0.12 + glow * 0.32 + ripple * 0.5);
 
       if (opacity < 0.02) {
         continue;
       }
 
       const glyph = ASCII_GLYPHS[Math.floor(hashCell(cell, options.seed + 1) * ASCII_GLYPHS.length)];
-      const fill = glow > 0.5 ? options.accent : colors.foreground;
+      const fill = glow > 0.5 || ripple > 0.1 ? options.accent : colors.foreground;
 
       cells.push(
         `<text x="${x}" y="${textY}" class="field" fill="${fill}" fill-opacity="${opacity.toFixed(2)}">${escapeXml(glyph)}</text>`,
       );
     }
+  }
+
+  if (elapsed >= 0 && elapsed <= sweepMs) {
+    const strength = smoothstep(0, 100, elapsed) * smoothstep(sweepMs, sweepMs - 100, elapsed);
+    cells.push(`<defs><radialGradient id="beam"><stop stop-color="${options.accent}" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="${options.accent}" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="${headX}" cy="${headY}" r="22" fill="url(#beam)" opacity="${strength}"/>
+      <circle cx="${headX}" cy="${headY}" r="3" fill="${options.accent}" opacity="${strength}"/>`);
   }
 
   return `<g>${cells.join("")}</g>`;
@@ -298,7 +353,7 @@ function baseSvg(inner: string) {
 </svg>`;
 }
 
-function homeSvg() {
+function homeSvg(elapsed?: number) {
   const headlineSize = 100;
   const lineHeight = 96;
   const firstBaseline = 252;
@@ -315,6 +370,7 @@ function homeSvg() {
 
   return baseSvg(`
     ${asciiField({
+      elapsed,
       seed: 2,
       startX: 640,
       baselineY: pulseBaseline,
@@ -335,7 +391,7 @@ function homeSvg() {
   `);
 }
 
-function projectsSvg() {
+function projectsSvg(elapsed?: number) {
   const lede = fittedLines("From IT operations to restaurant kitchens, and my part in each.", {
     maxWidth: textColumnWidth,
     maxLines: 2,
@@ -344,7 +400,7 @@ function projectsSvg() {
   });
 
   return baseSvg(`
-    ${asciiField({ seed: 3, startX: 780, baselineY: 330, accent: colors.accent, beatOffset: 6 })}
+    ${asciiField({ elapsed, seed: 3, startX: 780, baselineY: 330, accent: colors.accent, beatOffset: 6 })}
     ${brand(`${SITE_PROFILE.domain}/projects`)}
     ${textBlock(["Client work"], { x: marginX - 4, y: 320, fontSize: 112, lineHeight: 0, className: "display" })}
     ${textBlock(lede.lines, { x: marginX, y: 394, fontSize: lede.fontSize, lineHeight: 38, className: "lede" })}
@@ -355,7 +411,7 @@ function projectsSvg() {
  * A project card holds what reads at thumbnail size: the name and one short line saying what the
  * product is. The trace is the site's cobalt on every card; client colors stay in client media.
  */
-function projectSvg(project: Project) {
+function projectSvg(project: Project, elapsed?: number) {
   const title = fittedLines(project.name, {
     maxWidth: textColumnWidth,
     maxLines: 1,
@@ -372,14 +428,14 @@ function projectSvg(project: Project) {
   const titleY = 336;
 
   return baseSvg(`
-    ${asciiField({ seed: seedFrom(project.slug), startX: 720, baselineY: 344, accent: colors.accent, beatOffset: seedFrom(project.slug) % 20 })}
+    ${asciiField({ elapsed, seed: seedFrom(project.slug), startX: 720, baselineY: 344, accent: colors.accent, beatOffset: seedFrom(project.slug) % 20 })}
     ${brand(`${SITE_PROFILE.domain}/project/${project.slug}`)}
     ${textBlock(title.lines, { x: marginX - 3, y: titleY, fontSize: title.fontSize, lineHeight: 0, className: "display" })}
     ${textBlock(product.lines, { x: marginX, y: titleY + 78, fontSize: product.fontSize, lineHeight: 0, className: "lede" })}
   `);
 }
 
-function blogIndexSvg() {
+function blogIndexSvg(elapsed?: number) {
   const copy = BLOG_UI.en;
   const title = fittedLines(copy.title, {
     maxWidth: 660,
@@ -397,7 +453,7 @@ function blogIndexSvg() {
   const titleLineHeight = Math.round(title.fontSize * 0.98);
 
   return baseSvg(`
-    ${asciiField({ seed: 4, startX: 760, baselineY: 318, accent: colors.accent, beatOffset: 10 })}
+    ${asciiField({ elapsed, seed: 4, startX: 760, baselineY: 318, accent: colors.accent, beatOffset: 10 })}
     ${brand(`${SITE_PROFILE.domain}/blog`)}
     ${textBlock(title.lines, { x: marginX - 4, y: 264, fontSize: title.fontSize, lineHeight: titleLineHeight, className: "display" })}
     ${textBlock(lede.lines, {
@@ -416,7 +472,7 @@ function blogIndexSvg() {
  * a cut sentence would misquote the post, so the card carries no deck. The title takes
  * the room instead and sits centered in the space below the lockup.
  */
-function blogArticleSvg(post: BlogPostSummary) {
+function blogArticleSvg(post: BlogPostSummary, elapsed?: number) {
   const title = fittedLines(post.title, {
     maxWidth: 680,
     maxLines: 3,
@@ -436,7 +492,7 @@ function blogArticleSvg(post: BlogPostSummary) {
   const titleY = Math.round(eyebrowY + eyebrowGap + titleCapHeight);
 
   return baseSvg(`
-    ${asciiField({ seed: seedFrom(`${post.locale}/${post.slug}`), startX: 800, baselineY: 370, accent: colors.accent, beatOffset: seedFrom(post.slug) % 20 })}
+    ${asciiField({ elapsed, seed: seedFrom(`${post.locale}/${post.slug}`), startX: 800, baselineY: 370, accent: colors.accent, beatOffset: seedFrom(post.slug) % 20 })}
     ${brand(`${SITE_PROFILE.domain}/blog`)}
     ${textBlock([`${post.publishedAt.slice(0, 10)} · ${BLOG_LOCALE_LABELS[post.locale]}`], {
       x: marginX,
@@ -449,35 +505,36 @@ function blogArticleSvg(post: BlogPostSummary) {
   `);
 }
 
-async function writePng(svg: string, outputPath: string) {
-  await sharp(Buffer.from(svg)).png({ compressionLevel: 9, adaptiveFiltering: true }).toFile(outputPath);
-}
+type SocialCard = { imagePath: string; render: (elapsed?: number) => string };
 
-async function writeBlogArticle(post: BlogPostSummary) {
-  const outputPath = path.join(process.cwd(), "public", post.socialImage.path.replace(/^\//, ""));
+export function socialCards(slug?: string): SocialCard[] {
+  const posts = getAllBlogPosts({ includeDrafts: Boolean(slug) });
+  const articles = posts
+    .filter(post => !slug || post.slug === slug)
+    .map(post => ({ imagePath: post.socialImage.path, render: (elapsed?: number) => blogArticleSvg(post, elapsed) }));
 
-  await mkdir(path.dirname(outputPath), { recursive: true });
-  await writePng(blogArticleSvg(post), outputPath);
-}
-
-async function main() {
-  const slug = process.argv[2];
   if (slug) {
-    const editions = getAllBlogPosts({ includeDrafts: true }).filter(post => post.slug === slug);
-    if (editions.length === 0) throw new Error(`Unknown blog slug: ${slug}`);
-    await Promise.all(editions.map(post => writeBlogArticle(post)));
-    return;
+    if (!articles.length) throw new Error(`Unknown blog slug: ${slug}`);
+
+    return articles;
   }
 
-  await mkdir(outDir, { recursive: true });
-  await writePng(homeSvg(), homeOut);
-  await writePng(projectsSvg(), path.join(outDir, "projects.png"));
-  await writePng(blogIndexSvg(), path.join(outDir, "blog.png"));
-
-  await Promise.all([
-    ...projects.map(project => writePng(projectSvg(project), path.join(outDir, `project-${project.slug}.png`))),
-    ...getAllBlogPosts({ includeDrafts: false }).map(post => writeBlogArticle(post)),
-  ]);
+  return [
+    { imagePath: "/images/social-preview.png", render: homeSvg },
+    { imagePath: "/images/og/projects.png", render: projectsSvg },
+    { imagePath: "/images/og/blog.png", render: blogIndexSvg },
+    ...projects.map(project => ({
+      imagePath: `/images/og/project-${project.slug}.png`,
+      render: (elapsed?: number) => projectSvg(project, elapsed),
+    })),
+    ...articles,
+  ];
 }
 
-await main();
+if (import.meta.main) {
+  for (const card of socialCards(process.argv[2])) {
+    const output = path.join("public", card.imagePath);
+    await mkdir(path.dirname(output), { recursive: true });
+    await sharp(Buffer.from(card.render())).png({ compressionLevel: 9, adaptiveFiltering: true }).toFile(output);
+  }
+}
