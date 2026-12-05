@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Pause, Volume2, VolumeX } from "lucide";
+import { Activity, Cloud, CloudSnow, Pause, Volume2, VolumeX } from "lucide";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { MorphIcon } from "morphicons/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -18,6 +18,7 @@ import {
   setMotionEnabled,
   subscribeToMotion,
 } from "@/lib/motion-preference";
+import { getServerSnowSnapshot, getSnowSnapshot, setSnowEnabled, subscribeToSnow } from "@/lib/snow-preference";
 import {
   getServerThemeSnapshot,
   getThemeSnapshot,
@@ -114,6 +115,9 @@ export default function ThemeSwitcher() {
   const motionSetting = useSyncExternalStore(subscribeToMotion, getMotionSnapshot, getServerMotionSnapshot);
   const motionOn = motionSetting === "on";
   const motionReduced = motionSetting === "reduced";
+  const snowSetting = useSyncExternalStore(subscribeToSnow, getSnowSnapshot, getServerSnowSnapshot);
+  const snowInSeason = snowSetting !== "out-of-season";
+  const snowOn = motionOn && snowSetting === "on";
   const { mode, resolvedTheme } = parseThemeSnapshot(themeSnapshot);
   const isDark = resolvedTheme === "dark";
   const activeOption = themeOptions.find(option => option.mode === mode) ?? systemThemeOption;
@@ -234,6 +238,29 @@ export default function ThemeSwitcher() {
               {motionReduced ? "Reduced" : motionOn ? "On" : "Off"}
             </span>
           </DropdownMenuCheckboxItem>
+          {/* Only in season. Snow is motion: with Motion off it stays off and
+              the item only reports that. */}
+          {snowInSeason ? (
+            <DropdownMenuCheckboxItem
+              checked={snowOn}
+              closeOnClick={false}
+              disabled={!motionOn}
+              onCheckedChange={checked => {
+                playInteractionSound("toggle");
+                setSnowEnabled(checked);
+              }}
+            >
+              <MorphIcon
+                icon={snowOn ? CloudSnow : Cloud}
+                data-icon="inline-start"
+                strokeWidth={2.2}
+                spring="snappy"
+                reducedMotion={motionOn ? "user" : "always"}
+              />
+              <span className="min-w-0 flex-1 font-bold leading-none">Snow</span>
+              <span className="text-xs font-bold text-muted-foreground">{snowOn ? "On" : "Off"}</span>
+            </DropdownMenuCheckboxItem>
+          ) : null}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

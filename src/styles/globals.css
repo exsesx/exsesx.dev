@@ -1844,6 +1844,77 @@ html:active-view-transition .site-header-fade {
   z-index: 29;
 }
 
+/*
+ * December snow (SnowLayer). Above the page, below the fixed header (z-50),
+ * popups and tooltips (z-50), floating blog controls (z-70 and up), and
+ * dialogs and drawers (z-90). It stops short of every viewport edge: Safari
+ * 26 probes 4px inside each edge for a fixed element to tint its chrome from,
+ * and counts a full-viewport canvas as one even when it is transparent and
+ * pointer-events: none. Clear of the probes, the chrome samples as before.
+ */
+.snow-layer {
+  --snow-edge-gap: 8px;
+  position: fixed;
+  top: var(--snow-edge-gap);
+  left: var(--snow-edge-gap);
+  z-index: 45;
+  width: calc(100% - var(--snow-edge-gap) * 2);
+  height: calc(100% - var(--snow-edge-gap) * 2);
+  pointer-events: none;
+}
+
+/*
+ * Snow piles, one canvas per pile, placed in the page so they scroll with the
+ * element they sit on, at the flakes' layer. The container is absolute at the
+ * body's origin (body is position: relative) and has no size, so it never
+ * shifts layout and its own box contains none of Safari's edge probes. Piles
+ * are neither fixed nor sticky, so Safari never tints from them. Each sits on
+ * an element already in the page and goes when the element does, so it adds
+ * no scrollable area; body's overflow-x: clip covers the sideways case.
+ */
+.snow-piles {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 45;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.snow-piles > canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* The flakes keep falling through a route change instead of freezing in the
+   page snapshot, like the header above: live, above the morph (20), below
+   the header (29, 30). */
+html:active-view-transition .snow-layer {
+  view-transition-name: snow-layer;
+}
+
+::view-transition-old(snow-layer) {
+  display: none;
+}
+
+::view-transition-new(snow-layer) {
+  animation: none;
+}
+
+::view-transition-group(snow-layer) {
+  animation: none;
+  z-index: 25;
+}
+
+@media print {
+  .snow-layer,
+  .snow-piles {
+    display: none;
+  }
+}
+
 html[data-view-transition-navigated="true"]::view-transition-old(root),
 html[data-view-transition-navigated="true"]::view-transition-new(root),
 html[data-view-transition-navigated="true"]::view-transition-group(root) {
