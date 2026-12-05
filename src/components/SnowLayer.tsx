@@ -25,11 +25,13 @@ export default function SnowLayer() {
 
 function SnowCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pileContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    const pileContainer = pileContainerRef.current;
 
-    if (canvas === null) {
+    if (canvas === null || pileContainer === null) {
       return;
     }
 
@@ -39,7 +41,7 @@ function SnowCanvas() {
     import("@/lib/snow-engine")
       .then(({ startSnow }) => {
         if (!isDisposed) {
-          stopSnow = startSnow(canvas);
+          stopSnow = startSnow(canvas, pileContainer);
         }
       })
       .catch(() => {
@@ -52,8 +54,12 @@ function SnowCanvas() {
     };
   }, []);
 
+  // The engine fills the pile container with one small canvas per pile.
   return (
-    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas without tabIndex is not focusable, and the snow is decoration.
-    <canvas ref={canvasRef} aria-hidden="true" className="snow-layer" />
+    <>
+      <div ref={pileContainerRef} aria-hidden="true" className="snow-piles" />
+      {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas without tabIndex is not focusable, and the snow is decoration. */}
+      <canvas ref={canvasRef} aria-hidden="true" className="snow-layer" />
+    </>
   );
 }

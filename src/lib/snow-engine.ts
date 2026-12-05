@@ -1,9 +1,10 @@
 /*
- * December snow on one fixed canvas, loaded on demand by SnowLayer. Flakes
- * fall through the viewport; the nearer ones can settle on the top edges of
- * the page's block surfaces and melt away slowly. Everything below is drawn
- * with Canvas 2D from a pre-rendered sprite, so a frame is a clear, a few
- * dozen drawImage calls, and one path per visible pile.
+ * December snow, loaded on demand by SnowLayer. Flakes fall through the
+ * viewport on one fixed canvas; the nearer ones can settle on the top edges
+ * of the page's block surfaces and melt away slowly. Each pile is its own
+ * small canvas placed in the page, so the browser scrolls it with the element
+ * it sits on, and it is redrawn only when its shape has visibly changed. A
+ * frame is a clear and a few dozen drawImage calls for the flakes.
  */
 
 // Tunables. Lengths are CSS px, speeds px per second, times seconds unless noted.
@@ -53,6 +54,17 @@ const MELT_PER_SECOND = 0.004;
 const MELT_SHARE_PER_SECOND = 0.004;
 // Bins on each side of the landing bin that share a landed flake.
 const DEPOSIT_SPREAD = 4;
+// A pile below this height is gone, and its canvas with it.
+const PILE_MIN_VISIBLE_HEIGHT = 0.05;
+// A settling pile counts as at rest once no bin moves more than this in a step.
+const PILE_SETTLED_CHANGE = 0.002;
+// At rest a pile only melts, in steps this far apart (ms).
+const PILE_IDLE_STEP_MS = 1000;
+// A pile is redrawn once its shape has changed this much, at most this often (ms).
+const PILE_REDRAW_MIN_CHANGE = 0.25;
+const PILE_REDRAW_INTERVAL_MS = 50;
+// Room above the element's top edge in a pile canvas: the cap plus the edge line.
+const PILE_CANVAS_HEADROOM = PILE_MAX_HEIGHT + 2;
 
 // Colors per theme. Pure white vanishes on the light paper background, so the
 // light theme gets a cool gray-blue rim on flakes and an edge line on piles.
@@ -94,6 +106,9 @@ const LEDGE_MEASURE_INTERVAL_MS = 500;
 // before snow can reach them.
 const LEDGE_VISIBILITY_MARGIN = "25% 0px";
 
+// A height-only resize of the flake canvas reallocates once it holds this long (ms).
+const CANVAS_HEIGHT_SETTLE_MS = 250;
+
 const MAX_PIXEL_RATIO = 2;
 const SPRITE_SIZE = 64;
 const EDGE_MARGIN = 16;
@@ -117,17 +132,30 @@ type Ledge = {
   isNearViewport: boolean;
   needsMeasure: boolean;
   needsProfile: boolean;
+  // Flake-canvas space, for the settle check.
   left: number;
   width: number;
   documentTop: number;
+  // Pile-container space, for placing the pile canvas.
+  pageLeft: number;
+  pageTop: number;
   binWidth: number;
   // Snow height per bin, the most each bin may hold, and how far the element's
   // rounded top corners drop below its top edge there.
   heights: Float32Array;
   caps: Float32Array;
   drops: Float32Array;
+  deepestDrop: number;
   peak: number;
   lastSimulatedAt: number;
+  // Settling runs every frame after a landing until the pile stops moving;
+  // after that only a slow melt step runs.
+  isSettling: boolean;
+  needsDraw: boolean;
+  changeSinceDraw: number;
+  lastDrawnAt: number;
+  pileCanvas: HTMLCanvasElement | null;
+  pileTransform: string;
 };
 
 function lerp(from: number, to: number, amount: number) {
@@ -246,12 +274,21 @@ function createLedge(element: Element): Ledge {
     left: 0,
     width: 0,
     documentTop: 0,
+    pageLeft: 0,
+    pageTop: 0,
     binWidth: PILE_BIN_WIDTH,
     heights: new Float32Array(0),
     caps: new Float32Array(0),
     drops: new Float32Array(0),
+    deepestDrop: 0,
     peak: 0,
     lastSimulatedAt: performance.now(),
+    isSettling: false,
+    needsDraw: false,
+    changeSinceDraw: 0,
+    lastDrawnAt: 0,
+    pileCanvas: null,
+    pileTransform: "",
   };
 }
 
@@ -263,6 +300,7 @@ function rebuildProfile(ledge: Ledge) {
   const heights = new Float32Array(binCount);
   const caps = new Float32Array(binCount);
   const drops = new Float32Array(binCount);
+  let deepestDrop = 0;
 
   for (let index = 0; index < binCount; index++) {
     const x = (index + 0.5) * binWidth;
@@ -272,6 +310,7 @@ function rebuildProfile(ledge: Ledge) {
 
     caps[index] = cap;
     drops[index] = Math.max(leftCorner.drop, rightCorner.drop);
+    deepestDrop = Math.max(deepestDrop, drops[index]);
 
     // Keep what had settled when the element only changed width.
     if (previous.length > 0) {
@@ -285,12 +324,14 @@ function rebuildProfile(ledge: Ledge) {
   ledge.heights = heights;
   ledge.caps = caps;
   ledge.drops = drops;
+  ledge.deepestDrop = deepestDrop;
   ledge.needsProfile = false;
 }
 
-// Positions are in canvas space: the canvas stops short of the viewport edges
-// (see .snow-layer), so its origin is not the viewport's.
-function measureLedge(ledge: Ledge, scrollY: number, origin: DOMRect) {
+// Measures in two spaces: the flake canvas's, which stops short of the
+// viewport edges (see .snow-layer), and the pile container's, which scrolls
+// with the page. Returns whether the bins were rebuilt.
+function measureLedge(ledge: Ledge, scrollY: number, flakeOrigin: DOMRect, pileOrigin: DOMRect) {
   const rect = ledge.element.getBoundingClientRect();
 
   ledge.needsMeasure = false;
@@ -298,20 +339,26 @@ function measureLedge(ledge: Ledge, scrollY: number, origin: DOMRect) {
   if (rect.width < LEDGE_MIN_WIDTH || rect.height < LEDGE_MIN_HEIGHT) {
     ledge.width = 0;
 
-    return;
+    return false;
   }
 
   if (Math.abs(rect.width - ledge.width) > 0.5) {
     ledge.needsProfile = true;
   }
 
-  ledge.left = rect.left - origin.left;
+  ledge.left = rect.left - flakeOrigin.left;
   ledge.width = rect.width;
-  ledge.documentTop = rect.top - origin.top + scrollY;
+  ledge.documentTop = rect.top - flakeOrigin.top + scrollY;
+  ledge.pageLeft = rect.left - pileOrigin.left;
+  ledge.pageTop = rect.top - pileOrigin.top;
 
-  if (ledge.needsProfile) {
-    rebuildProfile(ledge);
+  if (!ledge.needsProfile) {
+    return false;
   }
+
+  rebuildProfile(ledge);
+
+  return true;
 }
 
 function deposit(ledge: Ledge, binIndex: number, flakeRadius: number) {
@@ -329,22 +376,31 @@ function deposit(ledge: Ledge, binIndex: number, flakeRadius: number) {
     const weight = (DEPOSIT_SPREAD + 1 - Math.abs(offset)) / weightTotal;
 
     heights[index] = Math.min(caps[index], heights[index] + (volume * weight) / ledge.binWidth);
+    ledge.peak = Math.max(ledge.peak, heights[index]);
   }
+
+  ledge.isSettling = true;
+  ledge.needsDraw = true;
 }
 
 // Melts by the exact solution of dh/dt = -(MELT_PER_SECOND + MELT_SHARE_PER_SECOND * h),
 // so a ledge that was offscreen for minutes catches up in one step. Then
 // moves snow from steep steps to the lower side, alternating sweep direction
-// so piles do not lean, and lets it slide off the ends.
+// so piles do not lean, and lets it slide off the ends. Returns the largest
+// change to any bin, which tells when the pile has come to rest.
 function simulatePile(ledge: Ledge, elapsed: number, sweepForward: boolean) {
   const { heights, caps } = ledge;
   const decay = Math.exp(-MELT_SHARE_PER_SECOND * elapsed);
   const floor = MELT_PER_SECOND / MELT_SHARE_PER_SECOND;
   const last = heights.length - 1;
+  let largestChange = 0;
   let peak = 0;
 
   for (let index = 0; index <= last; index++) {
-    heights[index] = Math.max(0, (heights[index] + floor) * decay - floor);
+    const melted = Math.max(0, (heights[index] + floor) * decay - floor);
+
+    largestChange = Math.max(largestChange, heights[index] - melted);
+    heights[index] = melted;
   }
 
   for (let step = 0; step < last; step++) {
@@ -356,14 +412,19 @@ function simulatePile(ledge: Ledge, elapsed: number, sweepForward: boolean) {
       continue;
     }
 
-    const moved = excess * 0.5 * PILE_RELAX_RATE * Math.sign(difference);
+    const moved = excess * 0.5 * PILE_RELAX_RATE;
 
-    heights[index] -= moved;
-    heights[index + 1] += moved;
+    heights[index] -= moved * Math.sign(difference);
+    heights[index + 1] += moved * Math.sign(difference);
+    largestChange = Math.max(largestChange, moved);
   }
 
-  heights[0] -= Math.max(0, heights[0] - PILE_MAX_STEP) * 0.5 * PILE_RELAX_RATE;
-  heights[last] -= Math.max(0, heights[last] - PILE_MAX_STEP) * 0.5 * PILE_RELAX_RATE;
+  const spillFirst = Math.max(0, heights[0] - PILE_MAX_STEP) * 0.5 * PILE_RELAX_RATE;
+  const spillLast = Math.max(0, heights[last] - PILE_MAX_STEP) * 0.5 * PILE_RELAX_RATE;
+
+  heights[0] -= spillFirst;
+  heights[last] -= spillLast;
+  largestChange = Math.max(largestChange, spillFirst, spillLast);
 
   for (let index = 0; index <= last; index++) {
     heights[index] = Math.min(caps[index], heights[index]);
@@ -371,23 +432,29 @@ function simulatePile(ledge: Ledge, elapsed: number, sweepForward: boolean) {
   }
 
   ledge.peak = peak;
+
+  return largestChange;
 }
 
-function drawPile(context: CanvasRenderingContext2D, ledge: Ledge, top: number, isDark: boolean) {
-  const { heights, drops, binWidth, left } = ledge;
+// Draws in the pile canvas's own space: x from the element's left edge, and
+// the element's top edge PILE_CANVAS_HEADROOM below the canvas top.
+function drawPile(context: CanvasRenderingContext2D, ledge: Ledge, isDark: boolean) {
+  const { heights, drops, binWidth } = ledge;
+  const top = PILE_CANVAS_HEADROOM;
 
+  context.clearRect(0, 0, ledge.width, PILE_CANVAS_HEADROOM + ledge.deepestDrop + 1);
   context.beginPath();
-  context.moveTo(left, top + drops[0]);
+  context.moveTo(0, top + drops[0]);
 
   for (let index = 0; index < heights.length; index++) {
-    context.lineTo(left + (index + 0.5) * binWidth, top + drops[index] - heights[index]);
+    context.lineTo((index + 0.5) * binWidth, top + drops[index] - heights[index]);
   }
 
-  context.lineTo(left + ledge.width, top + drops[drops.length - 1]);
+  context.lineTo(ledge.width, top + drops[drops.length - 1]);
 
   // Back along the element's own top edge, rounded corners included.
   for (let index = drops.length - 1; index >= 0; index--) {
-    context.lineTo(left + (index + 0.5) * binWidth, top + drops[index]);
+    context.lineTo((index + 0.5) * binWidth, top + drops[index]);
   }
 
   context.closePath();
@@ -409,7 +476,7 @@ function drawPile(context: CanvasRenderingContext2D, ledge: Ledge, top: number, 
       continue;
     }
 
-    const x = left + (index + 0.5) * binWidth;
+    const x = (index + 0.5) * binWidth;
     const y = top + drops[index] - heights[index];
 
     if (isTracing) {
@@ -425,11 +492,16 @@ function drawPile(context: CanvasRenderingContext2D, ledge: Ledge, top: number, 
   context.stroke();
 }
 
+function getPixelRatio() {
+  return Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+}
+
 /**
- * Starts the snow on the given canvas and returns a function that stops it,
- * removes every listener and observer, and clears the canvas.
+ * Starts the snow: flakes on the fixed canvas, piles on small canvases the
+ * engine adds to pileContainer. Returns a function that stops it, removes
+ * every listener, observer, and pile canvas, and clears the flake canvas.
  */
-export function startSnow(canvas: HTMLCanvasElement) {
+export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement) {
   const maybeContext = canvas.getContext("2d");
 
   if (maybeContext === null) {
@@ -442,8 +514,12 @@ export function startSnow(canvas: HTMLCanvasElement) {
   const ledges = new Map<Element, Ledge>();
   const visibleLedges: Ledge[] = [];
   let flakes: Flake[] = [];
+  // The flake canvas's backing store in CSS px. While a height-only resize
+  // waits to settle, height keeps the live store's value and the browser
+  // stretches the bitmap to the new box.
   let width = 0;
   let height = 0;
+  let pixelRatio = 0;
   let origin = canvas.getBoundingClientRect();
   let isDark = root.classList.contains("dark");
   let sprite = createSprite(isDark);
@@ -454,6 +530,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
   let nextMeasureAt = 0;
   let time = 0;
   let sweepForward = true;
+  let heightSettleTimer = 0;
 
   const visibilityObserver = new IntersectionObserver(
     entries => {
@@ -469,13 +546,29 @@ export function startSnow(canvas: HTMLCanvasElement) {
     { rootMargin: LEDGE_VISIBILITY_MARGIN },
   );
 
+  function removePile(ledge: Ledge) {
+    ledge.heights.fill(0);
+    ledge.peak = 0;
+    ledge.isSettling = false;
+    ledge.needsDraw = false;
+    ledge.changeSinceDraw = 0;
+    ledge.pileCanvas?.remove();
+    ledge.pileCanvas = null;
+    ledge.pileTransform = "";
+  }
+
+  function removeLedge(ledge: Ledge) {
+    visibilityObserver.unobserve(ledge.element);
+    ledge.pileCanvas?.remove();
+    ledges.delete(ledge.element);
+  }
+
   function scanLedges() {
     const found = new Set(document.querySelectorAll(LEDGE_SELECTOR));
 
-    for (const [element] of ledges) {
-      if (!found.has(element)) {
-        visibilityObserver.unobserve(element);
-        ledges.delete(element);
+    for (const ledge of ledges.values()) {
+      if (!found.has(ledge.element)) {
+        removeLedge(ledge);
       }
     }
 
@@ -487,35 +580,100 @@ export function startSnow(canvas: HTMLCanvasElement) {
     }
   }
 
-  function resize() {
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
-
-    origin = canvas.getBoundingClientRect();
-    width = origin.width;
-    height = origin.height;
-    canvas.width = Math.round(width * pixelRatio);
-    canvas.height = Math.round(height * pixelRatio);
-    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
-    const targetCount = getTargetFlakeCount(width, height);
-
-    if (flakes.length > targetCount) {
-      flakes = flakes.slice(0, targetCount);
+  // Moved only when the ledge is measured. Between measurements the browser
+  // scrolls the pile with the page, on the compositor where it scrolls there.
+  function placePile(ledge: Ledge) {
+    if (ledge.pileCanvas === null) {
+      return;
     }
 
-    while (flakes.length < targetCount) {
-      flakes.push(createFlake(width, height, false));
+    const transform = `translate(${ledge.pageLeft}px, ${ledge.pageTop - PILE_CANVAS_HEADROOM}px)`;
+
+    if (transform !== ledge.pileTransform) {
+      ledge.pileCanvas.style.transform = transform;
+      ledge.pileTransform = transform;
+    }
+  }
+
+  function sizePile(ledge: Ledge) {
+    const pileCanvas = ledge.pileCanvas;
+
+    if (pileCanvas === null) {
+      return;
     }
 
-    // Widths and corner radii can follow the viewport.
-    for (const ledge of ledges.values()) {
-      ledge.needsMeasure = true;
-      ledge.needsProfile = true;
+    const pileRatio = getPixelRatio();
+    const pileHeight = Math.ceil(PILE_CANVAS_HEADROOM + ledge.deepestDrop + 1);
+
+    pileCanvas.width = Math.round(ledge.width * pileRatio);
+    pileCanvas.height = Math.round(pileHeight * pileRatio);
+    pileCanvas.style.width = `${ledge.width}px`;
+    pileCanvas.style.height = `${pileHeight}px`;
+    pileCanvas.getContext("2d")?.setTransform(pileRatio, 0, 0, pileRatio, 0, 0);
+    ledge.needsDraw = true;
+  }
+
+  function renderPile(ledge: Ledge, now: number) {
+    if (ledge.pileCanvas === null) {
+      ledge.pileCanvas = document.createElement("canvas");
+      sizePile(ledge);
+      placePile(ledge);
+      pileContainer.append(ledge.pileCanvas);
+    }
+
+    const pileContext = ledge.pileCanvas.getContext("2d");
+
+    if (pileContext !== null) {
+      drawPile(pileContext, ledge, isDark);
+    }
+
+    ledge.needsDraw = false;
+    ledge.changeSinceDraw = 0;
+    ledge.lastDrawnAt = now;
+  }
+
+  // Cheap for a bare ledge and for one at rest: a settled pile only melts, on
+  // a slow step, and is redrawn only once that adds up to a visible change.
+  function updatePile(ledge: Ledge, now: number) {
+    const isMeltStepDue = now - ledge.lastSimulatedAt >= PILE_IDLE_STEP_MS;
+
+    if (ledge.peak === 0 && !ledge.isSettling) {
+      if (isMeltStepDue) {
+        ledge.lastSimulatedAt = now;
+      }
+
+      return;
+    }
+
+    if (ledge.isSettling || isMeltStepDue) {
+      const change = simulatePile(ledge, (now - ledge.lastSimulatedAt) / 1000, sweepForward);
+
+      ledge.lastSimulatedAt = now;
+      ledge.changeSinceDraw += change;
+
+      if (ledge.isSettling && change < PILE_SETTLED_CHANGE) {
+        ledge.isSettling = false;
+        // Draw the resting shape exactly, whatever the threshold.
+        ledge.needsDraw ||= ledge.changeSinceDraw > 0;
+      }
+
+      if (!ledge.isSettling && ledge.peak < PILE_MIN_VISIBLE_HEIGHT) {
+        removePile(ledge);
+
+        return;
+      }
+    }
+
+    const isDrawDue = ledge.needsDraw || ledge.changeSinceDraw >= PILE_REDRAW_MIN_CHANGE;
+
+    if (isDrawDue && now - ledge.lastDrawnAt >= PILE_REDRAW_INTERVAL_MS) {
+      renderPile(ledge, now);
     }
   }
 
   function updateLedges(now: number, scrollY: number) {
     const shouldMeasureAll = now >= nextMeasureAt;
+    let pileOrigin: DOMRect | null = null;
 
     if (now >= nextScanAt) {
       scanLedges();
@@ -529,21 +687,41 @@ export function startSnow(canvas: HTMLCanvasElement) {
     visibleLedges.length = 0;
 
     for (const ledge of ledges.values()) {
-      // A route change can remove an element between scans.
-      if (!ledge.isNearViewport || !ledge.element.isConnected) {
+      // A route change removes elements between scans; their piles go at once
+      // so a pile never outlives its element or stretches the page.
+      if (!ledge.element.isConnected) {
+        removeLedge(ledge);
+        continue;
+      }
+
+      // A pile far from the viewport still follows a reflow, so it never
+      // hangs past the end of a page that got shorter.
+      const isFarPileToMove = !ledge.isNearViewport && ledge.pileCanvas !== null && ledge.needsMeasure;
+
+      if (!ledge.isNearViewport && !isFarPileToMove) {
         continue;
       }
 
       if (shouldMeasureAll || ledge.needsMeasure) {
-        measureLedge(ledge, scrollY, origin);
+        pileOrigin ??= pileContainer.getBoundingClientRect();
+
+        if (measureLedge(ledge, scrollY, origin, pileOrigin)) {
+          sizePile(ledge);
+        }
+
+        placePile(ledge);
       }
 
       if (ledge.width === 0) {
+        removePile(ledge);
         continue;
       }
 
-      simulatePile(ledge, (now - ledge.lastSimulatedAt) / 1000, sweepForward);
-      ledge.lastSimulatedAt = now;
+      if (!ledge.isNearViewport) {
+        continue;
+      }
+
+      updatePile(ledge, now);
       visibleLedges.push(ledge);
     }
 
@@ -595,12 +773,6 @@ export function startSnow(canvas: HTMLCanvasElement) {
 
     context.clearRect(0, 0, width, height);
 
-    for (const ledge of visibleLedges) {
-      if (ledge.peak > 0.05) {
-        drawPile(context, ledge, ledge.documentTop - scrollY, isDark);
-      }
-    }
-
     for (let index = 0; index < flakes.length; index++) {
       const flake = flakes[index];
       const fallen = flake.speed * elapsed;
@@ -640,6 +812,60 @@ export function startSnow(canvas: HTMLCanvasElement) {
     context.globalAlpha = 1;
   }
 
+  // Setting canvas.width or height reallocates and clears the backing store.
+  function reallocate() {
+    const box = canvas.getBoundingClientRect();
+    const nextPixelRatio = getPixelRatio();
+    const isWidthOrRatioChange = box.width !== width || nextPixelRatio !== pixelRatio;
+
+    window.clearTimeout(heightSettleTimer);
+    heightSettleTimer = 0;
+    origin = box;
+    width = box.width;
+    height = box.height;
+    pixelRatio = nextPixelRatio;
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+    const targetCount = getTargetFlakeCount(width, height);
+
+    if (flakes.length > targetCount) {
+      flakes = flakes.slice(0, targetCount);
+    }
+
+    while (flakes.length < targetCount) {
+      flakes.push(createFlake(width, height, false));
+    }
+
+    if (!isWidthOrRatioChange) {
+      return;
+    }
+
+    // Widths and corner radii can follow the viewport, and pile canvases the
+    // pixel ratio. A height change moves none of them.
+    for (const ledge of ledges.values()) {
+      ledge.needsMeasure = true;
+      ledge.needsProfile = true;
+    }
+  }
+
+  // iOS changes the viewport height as its toolbars collapse and expand,
+  // several times in one scroll. Width and pixel ratio changes reallocate at
+  // once; a height change waits until it has held still.
+  function handleCanvasResize() {
+    const box = canvas.getBoundingClientRect();
+
+    if (box.width !== width || getPixelRatio() !== pixelRatio) {
+      reallocate();
+
+      return;
+    }
+
+    window.clearTimeout(heightSettleTimer);
+    heightSettleTimer = box.height === height ? 0 : window.setTimeout(reallocate, CANVAS_HEIGHT_SETTLE_MS);
+  }
+
   function startLoop() {
     if (frameId !== 0) {
       return;
@@ -664,7 +890,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
     }
   }
 
-  const resizeObserver = new ResizeObserver(resize);
+  const resizeObserver = new ResizeObserver(handleCanvasResize);
   // The body grows with its content (min-height only), so a change in its size
   // means something reflowed and ledges below it may have moved. Remeasure on
   // the next frame instead of waiting for the interval.
@@ -676,13 +902,19 @@ export function startSnow(canvas: HTMLCanvasElement) {
   const themeObserver = new MutationObserver(() => {
     const nextIsDark = root.classList.contains("dark");
 
-    if (nextIsDark !== isDark) {
-      isDark = nextIsDark;
-      sprite = createSprite(isDark);
+    if (nextIsDark === isDark) {
+      return;
+    }
+
+    isDark = nextIsDark;
+    sprite = createSprite(isDark);
+
+    for (const ledge of ledges.values()) {
+      ledge.needsDraw = ledge.pileCanvas !== null;
     }
   });
 
-  resize();
+  reallocate();
   resizeObserver.observe(canvas);
   layoutObserver.observe(document.body);
   themeObserver.observe(root, { attributes: true, attributeFilter: ["class"] });
@@ -694,11 +926,17 @@ export function startSnow(canvas: HTMLCanvasElement) {
 
   return () => {
     stopLoop();
+    window.clearTimeout(heightSettleTimer);
     resizeObserver.disconnect();
     layoutObserver.disconnect();
     themeObserver.disconnect();
     visibilityObserver.disconnect();
     document.removeEventListener("visibilitychange", handleVisibilityChange);
+
+    for (const ledge of ledges.values()) {
+      ledge.pileCanvas?.remove();
+    }
+
     ledges.clear();
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, canvas.width, canvas.height);
