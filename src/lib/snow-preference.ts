@@ -11,8 +11,15 @@ const SNOW_SEASON = "winter";
 export type SnowSetting = "out-of-season" | "on" | "off";
 
 let volatileSnowEnabled: boolean | null = null;
+// Set when the last write failed while reads still work (a full quota), so
+// the stored value is stale and the in-memory one wins.
+let didSnowWriteFail = false;
 
 function getStoredSnowEnabled() {
+  if (didSnowWriteFail && volatileSnowEnabled !== null) {
+    return volatileSnowEnabled;
+  }
+
   try {
     return window.localStorage.getItem(SNOW_STORAGE_KEY) !== "false";
   } catch {
@@ -53,8 +60,10 @@ export function setSnowEnabled(enabled: boolean) {
 
   try {
     window.localStorage.setItem(SNOW_STORAGE_KEY, String(enabled));
+    didSnowWriteFail = false;
   } catch {
     // Restricted storage should not make the setting unusable.
+    didSnowWriteFail = true;
   }
 
   window.dispatchEvent(new Event(SNOW_CHANGE_EVENT));

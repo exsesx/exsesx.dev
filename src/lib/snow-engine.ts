@@ -665,6 +665,14 @@ export function startSnow(canvas: HTMLCanvasElement) {
   }
 
   const resizeObserver = new ResizeObserver(resize);
+  // The body grows with its content (min-height only), so a change in its size
+  // means something reflowed and ledges below it may have moved. Remeasure on
+  // the next frame instead of waiting for the interval.
+  const layoutObserver = new ResizeObserver(() => {
+    for (const ledge of ledges.values()) {
+      ledge.needsMeasure = true;
+    }
+  });
   const themeObserver = new MutationObserver(() => {
     const nextIsDark = root.classList.contains("dark");
 
@@ -676,6 +684,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
 
   resize();
   resizeObserver.observe(canvas);
+  layoutObserver.observe(document.body);
   themeObserver.observe(root, { attributes: true, attributeFilter: ["class"] });
   document.addEventListener("visibilitychange", handleVisibilityChange);
 
@@ -686,6 +695,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
   return () => {
     stopLoop();
     resizeObserver.disconnect();
+    layoutObserver.disconnect();
     themeObserver.disconnect();
     visibilityObserver.disconnect();
     document.removeEventListener("visibilitychange", handleVisibilityChange);

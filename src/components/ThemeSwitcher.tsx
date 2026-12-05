@@ -165,7 +165,7 @@ export default function ThemeSwitcher() {
             variant="nav"
             size="icon"
             className="relative cursor-pointer"
-            aria-label={`Theme: ${activeOption.label}. Sound effects: ${soundEffectsEnabled ? "on" : "off"}. Motion: ${motionOn ? "on" : "off"}${snowInSeason ? `. Snow: ${snowOn ? "on" : "off"}` : ""}`}
+            aria-label={`Theme: ${activeOption.label}. Sound effects: ${soundEffectsEnabled ? "on" : "off"}. Motion: ${motionOn ? "on" : "off"}`}
           />
         }
       >
