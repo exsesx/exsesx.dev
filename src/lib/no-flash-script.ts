@@ -124,11 +124,14 @@ function noFlashScript(
     paintSafariChrome(darkMode);
   }
 
+  // December's "winter" gates the snow (src/lib/snow-preference.ts).
   function setSeason() {
     var now = new Date();
 
     if (now.getMonth() === 5) {
       element.dataset.season = "pride";
+    } else if (now.getMonth() === 11) {
+      element.dataset.season = "winter";
     } else {
       delete element.dataset.season;
     }
