@@ -32,9 +32,6 @@ const SWAY_AMPLITUDE_MAX = 12;
 const SWAY_RATE_MIN = 0.4;
 const SWAY_RATE_MAX = 1.1;
 
-// Scrolling carries near flakes with the page and far ones less.
-const SCROLL_PARALLAX_MIN = 0.3;
-
 // A background tab or a long task never moves flakes further than this.
 const MAX_FRAME_SECONDS = 0.05;
 
@@ -52,8 +49,9 @@ const PILE_RELAX_RATE = 0.5;
 // off a little below the cap instead of growing for as long as the tab is open.
 const MELT_PER_SECOND = 0.004;
 const MELT_SHARE_PER_SECOND = 0.004;
-// Bins on each side of the landing bin that share a landed flake.
-const DEPOSIT_SPREAD = 4;
+// Bins on each side of the landing bin that share a landed flake, in a bell
+// shape, so neighboring landings merge into one soft blanket.
+const DEPOSIT_SPREAD = 6;
 // A pile below this height is gone, and its canvas with it.
 const PILE_MIN_VISIBLE_HEIGHT = 0.05;
 // A settling pile counts as at rest once no bin moves more than this in a step.
@@ -66,22 +64,22 @@ const PILE_REDRAW_INTERVAL_MS = 50;
 // Room above the element's top edge in a pile canvas: the cap plus the edge line.
 const PILE_CANVAS_HEADROOM = PILE_MAX_HEIGHT + 2;
 
-// Colors per theme. Pure white vanishes on the light paper background, so the
-// light theme gets a cool gray-blue rim on flakes and an edge line on piles.
+// Colors per theme. White vanishes on the light paper background, so light
+// flakes are solid cool gray-blue dots, and light piles a pale cool fill with
+// a thin edge line. One color per sprite, so a flake never reads as a ring.
 const DARK_SPRITE_STOPS: Array<[number, string]> = [
   [0, "rgba(255, 255, 255, 1)"],
   [0.45, "rgba(255, 255, 255, 0.75)"],
   [1, "rgba(255, 255, 255, 0)"],
 ];
 const LIGHT_SPRITE_STOPS: Array<[number, string]> = [
-  [0, "rgba(255, 255, 255, 1)"],
-  [0.4, "rgba(240, 245, 252, 1)"],
-  [0.7, "rgba(146, 166, 192, 0.7)"],
-  [1, "rgba(146, 166, 192, 0)"],
+  [0, "rgba(138, 158, 186, 1)"],
+  [0.45, "rgba(138, 158, 186, 0.75)"],
+  [1, "rgba(138, 158, 186, 0)"],
 ];
 const DARK_PILE_FILL = "rgba(236, 241, 248, 0.82)";
-const LIGHT_PILE_FILL = "rgba(255, 255, 255, 0.95)";
-const LIGHT_PILE_EDGE = "rgba(118, 138, 165, 0.45)";
+const LIGHT_PILE_FILL = "rgba(222, 230, 242, 0.96)";
+const LIGHT_PILE_EDGE = "rgba(112, 134, 164, 0.5)";
 const PILE_EDGE_MIN_HEIGHT = 0.4;
 
 // Surfaces snow may settle on, from markers the page already renders: project
@@ -119,7 +117,6 @@ type Flake = {
   radius: number;
   speed: number;
   opacity: number;
-  parallax: number;
   windFactor: number;
   swayAmplitude: number;
   swayPhase: number;
@@ -157,6 +154,18 @@ type Ledge = {
   pileCanvas: HTMLCanvasElement | null;
   pileTransform: string;
 };
+
+// A raised cosine over the spread, normalized to 1: a bell that reaches zero
+// just past its last bin, so a landing leaves no step at its edges.
+const DEPOSIT_WEIGHTS = (() => {
+  const weights = Array.from(
+    { length: DEPOSIT_SPREAD * 2 + 1 },
+    (_, index) => 1 + Math.cos((Math.PI * (index - DEPOSIT_SPREAD)) / (DEPOSIT_SPREAD + 1)),
+  );
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+
+  return weights.map(weight => weight / total);
+})();
 
 function lerp(from: number, to: number, amount: number) {
   return from + (to - from) * amount;
@@ -200,7 +209,6 @@ function createFlake(width: number, height: number, isRespawn: boolean): Flake {
     radius,
     speed: lerp(FALL_SPEED_MIN, FALL_SPEED_MAX, depth) * randomBetween(0.85, 1.15),
     opacity: lerp(FLAKE_OPACITY_MIN, FLAKE_OPACITY_MAX, depth),
-    parallax: lerp(SCROLL_PARALLAX_MIN, 1, depth),
     windFactor: lerp(0.4, 1, depth),
     swayAmplitude: lerp(SWAY_AMPLITUDE_MIN, SWAY_AMPLITUDE_MAX, depth) * randomBetween(0.6, 1),
     swayPhase: Math.random() * Math.PI * 2,
@@ -363,7 +371,6 @@ function measureLedge(ledge: Ledge, scrollY: number, flakeOrigin: DOMRect, pileO
 
 function deposit(ledge: Ledge, binIndex: number, flakeRadius: number) {
   const volume = Math.PI * flakeRadius * flakeRadius * PILE_GROWTH;
-  const weightTotal = (DEPOSIT_SPREAD + 1) ** 2;
   const { heights, caps } = ledge;
 
   for (let offset = -DEPOSIT_SPREAD; offset <= DEPOSIT_SPREAD; offset++) {
@@ -373,7 +380,7 @@ function deposit(ledge: Ledge, binIndex: number, flakeRadius: number) {
       continue;
     }
 
-    const weight = (DEPOSIT_SPREAD + 1 - Math.abs(offset)) / weightTotal;
+    const weight = DEPOSIT_WEIGHTS[offset + DEPOSIT_SPREAD];
 
     heights[index] = Math.min(caps[index], heights[index] + (volume * weight) / ledge.binWidth);
     ledge.peak = Math.max(ledge.peak, heights[index]);
@@ -436,21 +443,38 @@ function simulatePile(ledge: Ledge, elapsed: number, sweepForward: boolean) {
   return largestChange;
 }
 
+// Continues the path from the top of bin `first` to the top of bin `last`,
+// along a curve that passes between the bins and bends at each one, so the
+// surface has no corners.
+function traceSurface(context: CanvasRenderingContext2D, ledge: Ledge, top: number, first: number, last: number) {
+  const { heights, drops, binWidth } = ledge;
+
+  for (let index = first + 1; index < last; index++) {
+    const x = (index + 0.5) * binWidth;
+    const y = top + drops[index] - heights[index];
+    const nextY = top + drops[index + 1] - heights[index + 1];
+
+    context.quadraticCurveTo(x, y, x + binWidth / 2, (y + nextY) / 2);
+  }
+
+  if (last > first) {
+    context.lineTo((last + 0.5) * binWidth, top + drops[last] - heights[last]);
+  }
+}
+
 // Draws in the pile canvas's own space: x from the element's left edge, and
 // the element's top edge PILE_CANVAS_HEADROOM below the canvas top.
 function drawPile(context: CanvasRenderingContext2D, ledge: Ledge, isDark: boolean) {
   const { heights, drops, binWidth } = ledge;
   const top = PILE_CANVAS_HEADROOM;
+  const last = heights.length - 1;
 
   context.clearRect(0, 0, ledge.width, PILE_CANVAS_HEADROOM + ledge.deepestDrop + 1);
   context.beginPath();
   context.moveTo(0, top + drops[0]);
-
-  for (let index = 0; index < heights.length; index++) {
-    context.lineTo((index + 0.5) * binWidth, top + drops[index] - heights[index]);
-  }
-
-  context.lineTo(ledge.width, top + drops[drops.length - 1]);
+  context.lineTo(binWidth / 2, top + drops[0] - heights[0]);
+  traceSurface(context, ledge, top, 0, last);
+  context.lineTo(ledge.width, top + drops[last]);
 
   // Back along the element's own top edge, rounded corners included.
   for (let index = drops.length - 1; index >= 0; index--) {
@@ -466,24 +490,19 @@ function drawPile(context: CanvasRenderingContext2D, ledge: Ledge, isDark: boole
   }
 
   // The edge line runs only where there is snow, never along a bare border.
-  let isTracing = false;
-
   context.beginPath();
 
-  for (let index = 0; index < heights.length; index++) {
-    if (heights[index] < PILE_EDGE_MIN_HEIGHT) {
-      isTracing = false;
-      continue;
-    }
+  let runStart = -1;
 
-    const x = (index + 0.5) * binWidth;
-    const y = top + drops[index] - heights[index];
+  for (let index = 0; index <= last + 1; index++) {
+    const hasSnow = index <= last && heights[index] >= PILE_EDGE_MIN_HEIGHT;
 
-    if (isTracing) {
-      context.lineTo(x, y);
-    } else {
-      context.moveTo(x, y);
-      isTracing = true;
+    if (hasSnow && runStart === -1) {
+      runStart = index;
+      context.moveTo((index + 0.5) * binWidth, top + drops[index] - heights[index]);
+    } else if (!hasSnow && runStart !== -1) {
+      traceSurface(context, ledge, top, runStart, index - 1);
+      runStart = -1;
     }
   }
 
@@ -525,7 +544,6 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
   let sprite = createSprite(isDark);
   let frameId = 0;
   let lastFrameAt = 0;
-  let lastScrollY = window.scrollY;
   let nextScanAt = 0;
   let nextMeasureAt = 0;
   let time = 0;
@@ -761,10 +779,8 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
 
     const elapsed = Math.min((now - lastFrameAt) / 1000, MAX_FRAME_SECONDS);
     const scrollY = window.scrollY;
-    const scrollDelta = scrollY - lastScrollY;
 
     lastFrameAt = now;
-    lastScrollY = scrollY;
     time += elapsed;
     updateLedges(now, scrollY);
 
@@ -777,26 +793,18 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
       const flake = flakes[index];
       const fallen = flake.speed * elapsed;
 
-      flake.y += fallen - scrollDelta * flake.parallax;
+      flake.y += fallen;
       flake.x += wind * flake.windFactor * elapsed;
 
       const x = flake.x + Math.sin(flake.swayPhase + time * flake.swayRate) * flake.swayAmplitude;
 
-      if (flake.canSettle && tryToSettle(flake, x, fallen, scrollY)) {
+      // Flakes only ever fall, so one past the bottom starts over at the top.
+      // That covers a canvas that got shorter, too.
+      const isLanded = flake.canSettle && tryToSettle(flake, x, fallen, scrollY);
+
+      if (isLanded || flake.y - flake.radius > height) {
         flakes[index] = createFlake(width, height, true);
         continue;
-      }
-
-      // Wraps by modulo, so a scroll jump of any size in either direction puts
-      // every flake back in the field this frame. The field starts EDGE_MARGIN
-      // above the top, where respawned flakes wait. This runs after the settle
-      // check, so a wrapped flake never counts as crossing a pile.
-      const fieldTop = -flake.radius - EDGE_MARGIN;
-      const fieldSpan = height + flake.radius * 2 + EDGE_MARGIN;
-
-      if (flake.y < fieldTop || flake.y >= fieldTop + fieldSpan) {
-        flake.y = fieldTop + ((((flake.y - fieldTop) % fieldSpan) + fieldSpan) % fieldSpan);
-        flake.x = randomBetween(-EDGE_MARGIN, width + EDGE_MARGIN);
       }
 
       if (flake.x < -EDGE_MARGIN) {
@@ -871,9 +879,8 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
       return;
     }
 
-    // Nothing moves while the tab is away, scroll included.
+    // Nothing moves while the tab is away.
     lastFrameAt = performance.now();
-    lastScrollY = window.scrollY;
     frameId = window.requestAnimationFrame(drawFrame);
   }
 
@@ -909,8 +916,11 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
     isDark = nextIsDark;
     sprite = createSprite(isDark);
 
+    // Blog figures swap a light picture for a dark one, so remeasure too: the
+    // hidden picture's pile goes instead of staying behind, frozen.
     for (const ledge of ledges.values()) {
       ledge.needsDraw = ledge.pileCanvas !== null;
+      ledge.needsMeasure = true;
     }
   });
 
