@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { getAllBlogPosts, getBlogPost, getBlogPostSummaries, getBlogPosts, getPublishedBlogLocales } from "./manifest";
+import path from "node:path";
+import {
+  analyzeBlogPost,
+  blogManifest,
+  getAllBlogPosts,
+  getBlogPost,
+  getBlogPostSummaries,
+  getBlogPosts,
+  getPublishedBlogLocales,
+} from "./manifest";
 
 describe("Blog manifest", () => {
   test("publishes the English and Ukrainian article editions newest first", () => {
@@ -246,5 +255,26 @@ describe("Blog manifest", () => {
         true,
       );
     }
+  });
+
+  test("keeps every edition sourcePath inside src/content/blog and rejects escaping paths", async () => {
+    const editions = blogManifest.flatMap(post => Object.values(post.editions));
+
+    expect(editions.length).toBeGreaterThan(0);
+
+    for (const edition of editions) {
+      const relative = path.relative("src/content/blog", edition.sourcePath);
+
+      expect(path.isAbsolute(relative)).toBe(false);
+      expect(relative === ".." || relative.startsWith(`..${path.sep}`)).toBe(false);
+      expect(await Bun.file(new URL(`../../../${edition.sourcePath}`, import.meta.url)).exists()).toBe(true);
+    }
+
+    const sample = getBlogPost("en", "shadcn-cn-benchmarks", { includeDrafts: true });
+    if (!sample) throw new Error("Missing sample blog post");
+
+    await expect(analyzeBlogPost({ ...sample, sourcePath: "src/app/layout.tsx" })).rejects.toThrow(
+      "Blog source path must stay inside src/content/blog",
+    );
   });
 });

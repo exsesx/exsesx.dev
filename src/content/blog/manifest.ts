@@ -103,6 +103,11 @@ export function getAllBlogPosts(options: BlogPostQueryOptions = {}): BlogPostSum
 export async function analyzeBlogPost(article: BlogPostEntry) {
   // A fixed directory prefix keeps Turbopack from tracing the whole project into every Blog function.
   const sourcePath = path.relative(BLOG_SOURCE_DIRECTORY, article.sourcePath);
+
+  if (path.isAbsolute(sourcePath) || sourcePath === ".." || sourcePath.startsWith(`..${path.sep}`)) {
+    throw new Error(`Blog source path must stay inside ${BLOG_SOURCE_DIRECTORY}: ${article.sourcePath}`);
+  }
+
   const source = await readFile(path.join(process.cwd(), BLOG_SOURCE_DIRECTORY, sourcePath), "utf8");
 
   return analyzeMdxSource(source);
