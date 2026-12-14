@@ -286,14 +286,14 @@ function CvMenu() {
       <div
         className={cn(
           buttonVariants({ variant: "glass", size: "lg" }),
-          "h-12 gap-0 overflow-hidden !p-0 whitespace-nowrap active:scale-none hover:!bg-secondary",
+          "button-split h-12 overflow-hidden whitespace-nowrap active:scale-none hover:!bg-secondary",
           isOpen && "border-ring/50 text-accent",
         )}
       >
         <a
           data-cuelume-tap=""
           href={RESUME_PDF_URL}
-          className="inline-flex h-full min-w-0 flex-none items-center justify-center gap-2 rounded-none px-4 pr-5 outline-none transition-transform duration-200 ease-[var(--ease-weight)] focus-visible:z-10 focus-visible:outline-offset-[-3px]! active:scale-[0.97]"
+          className="button-pill inline-flex h-full min-w-0 flex-none items-center justify-center rounded-none outline-none transition-transform duration-200 ease-[var(--ease-weight)] focus-visible:z-10 focus-visible:outline-offset-[-3px]! active:scale-[0.97]"
           rel="noopener noreferrer"
           target="_blank"
         >

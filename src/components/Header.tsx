@@ -15,6 +15,7 @@ import { getPrimaryNavHref, isBlogPostPath, isProjectDetailPath, type PrimaryNav
 import { SITE_PROFILE } from "@/lib/site-profile";
 import { cn } from "@/lib/utils";
 import { useBlogFocus } from "./blog/BlogFocusProvider";
+import HotkeysLoader from "./HotkeysLoader";
 import { GithubIcon } from "./icons/lucide-github";
 import LogoMark from "./LogoMark";
 import NavBackButton from "./NavBackButton";
@@ -30,7 +31,7 @@ const navigation: Array<{ href: PrimaryNavHref; label: string; icon: typeof Home
 const navNames = ["home", "projects", "blog"] as const;
 
 const navActionBaseClassName =
-  "site-nav-tab relative z-10 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-0 text-sm font-bold whitespace-nowrap outline-none select-none active:scale-[0.97] sm:px-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+  "site-nav-tab relative z-10 inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full px-0 text-sm font-bold whitespace-nowrap outline-none select-none active:scale-[0.97] sm:px-2.5 lg:px-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 function scrollToPageTop() {
   const behavior = isMotionReduced() ? "auto" : "smooth";
@@ -206,14 +207,20 @@ export default function Header() {
               })}
             </div>
 
-            <div className="site-nav-actions flex items-center justify-end gap-1 sm:gap-2">
+            <div className="site-nav-actions md:@container/actions flex items-center justify-end gap-1 sm:gap-2">
+              <div className="hidden shrink-0 @min-[10.5rem]/actions:grid @min-[10.5rem]/actions:empty:hidden">
+                <HotkeysLoader />
+              </div>
               <a
                 data-cuelume-tap=""
                 href={SITE_PROFILE.links.github}
-                className={cn(buttonVariants({ variant: "nav", size: "icon" }), "md:w-auto md:gap-2 md:px-4 md:pl-3")}
+                className={cn(
+                  buttonVariants({ variant: "nav", size: "icon" }),
+                  "@min-[14.5rem]/actions:w-auto @min-[14.5rem]/actions:gap-2 @min-[14.5rem]/actions:px-4 @min-[14.5rem]/actions:pl-3",
+                )}
               >
                 <GithubIcon data-icon="inline-start" strokeWidth={2.2} />
-                <span className="sr-only md:not-sr-only">GitHub</span>
+                <span className="sr-only @min-[14.5rem]/actions:not-sr-only">GitHub</span>
               </a>
               <span className="site-nav-theme inline-flex">
                 <ThemeSwitcher />

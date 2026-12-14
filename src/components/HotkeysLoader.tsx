@@ -160,7 +160,7 @@ export default function HotkeysLoader() {
           aria-label="Toggle keyboard shortcuts"
           aria-keyshortcuts="Meta+/ Control+/"
           // Same classes as the dialog trigger in Hotkeys.tsx, so the swap is invisible.
-          className="hotkeys-corner-hint glass-frost hotkeys-pointer-control fixed bottom-4 left-4 z-[80] hidden h-9 cursor-pointer grid-cols-1 grid-rows-1 rounded-xl text-foreground md:grid"
+          className="hotkeys-corner-hint hotkeys-pointer-control col-start-1 row-start-1 hidden cursor-pointer grid-cols-1 grid-rows-1 border border-border text-foreground md:grid"
           data-hotkeys-stand-in=""
           data-pending="false"
           onClick={openOnLoad}
@@ -169,7 +169,7 @@ export default function HotkeysLoader() {
         >
           <span
             aria-hidden="true"
-            className="hotkeys-corner-state col-start-1 row-start-1 flex h-9 items-center justify-center px-2"
+            className="hotkeys-corner-state col-start-1 row-start-1 flex items-center justify-center"
             data-visible="true"
           >
             <span className="hotkeys-wait-sequence">

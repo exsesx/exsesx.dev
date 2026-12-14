@@ -13,9 +13,9 @@ const buttonVariants = cva(
         nav: "nav-control text-foreground shadow-none",
       },
       size: {
-        default: "h-10 whitespace-nowrap gap-2 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        sm: "h-9 whitespace-nowrap gap-1.5 rounded-full px-3 text-[0.8rem] has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "min-h-12 max-w-full py-2 text-center wrap-anywhere gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
+        default: "button-pill h-10 whitespace-nowrap [--pill-height:2.5rem] [--pill-space:0.75rem]",
+        sm: "button-pill h-9 whitespace-nowrap text-[0.8rem] [--pill-height:2.25rem] [--pill-space:0.625rem]",
+        lg: "button-pill min-h-12 max-w-full py-2 text-center wrap-anywhere [--pill-height:3rem] [--pill-space:1rem]",
         icon: "size-10 whitespace-nowrap",
       },
     },

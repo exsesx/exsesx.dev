@@ -31,7 +31,6 @@ import { playInteractionSound, playPopupToggleSound } from "@/lib/interaction-so
 import { prepareHotkeyRouteNavigation } from "@/lib/route-intent";
 import { SITE_PROFILE } from "@/lib/site-profile";
 import { getThemeSnapshot, parseThemeSnapshot, persistThemeMode } from "@/lib/theme";
-import { cn } from "@/lib/utils";
 import { useBlogFocus } from "./blog/BlogFocusProvider";
 import { GithubIcon } from "./icons/lucide-github";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
@@ -287,12 +286,12 @@ function HotkeyHint({
         type="button"
         aria-label="Toggle keyboard shortcuts"
         aria-keyshortcuts="Meta+/ Control+/"
-        className="hotkeys-corner-hint glass-frost hotkeys-pointer-control fixed bottom-4 left-4 z-[80] hidden h-9 cursor-pointer grid-cols-1 grid-rows-1 rounded-xl text-foreground md:grid"
+        className="hotkeys-corner-hint hotkeys-pointer-control col-start-1 row-start-1 hidden cursor-pointer grid-cols-1 grid-rows-1 border border-border text-foreground md:grid"
         data-pending={isSequenceRendered ? "true" : "false"}
       >
         <span
           aria-hidden="true"
-          className="hotkeys-corner-state col-start-1 row-start-1 flex h-9 items-center justify-center px-2"
+          className="hotkeys-corner-state col-start-1 row-start-1 flex items-center justify-center"
           data-visible={isSequenceRendered ? "false" : "true"}
         >
           <span className="hotkeys-wait-sequence">
@@ -303,7 +302,7 @@ function HotkeyHint({
 
         <span
           aria-hidden="true"
-          className="hotkeys-chord-panel hotkeys-chord-waiting hotkeys-corner-state col-start-1 row-start-1 flex h-9 items-center justify-center gap-1 px-2"
+          className="hotkeys-chord-panel hotkeys-chord-waiting hotkeys-corner-state col-start-1 row-start-1 flex items-center justify-center gap-1"
           data-visible={isSequenceRendered ? "true" : "false"}
         >
           <span className="hotkeys-wait-sequence">
@@ -359,49 +358,50 @@ function HotkeyModal({
     <DialogContent
       lang="en"
       initialFocus={closeButtonRef}
-      className="hotkeys-panel glass-frost relative max-w-lg rounded-[1.75rem] p-3 text-foreground shadow-menu sm:p-4"
+      className="hotkeys-panel glass-frost relative max-w-lg rounded-[1.75rem] p-4 text-foreground shadow-menu sm:p-6"
     >
-      <div className="flex items-center justify-between gap-4 px-2.5 pt-0 pb-2 sm:px-3">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+          <span className="hidden size-11 shrink-0 sm:grid place-items-center rounded-full bg-primary text-primary-foreground">
             <Command size={24} strokeWidth={2.35} />
           </span>
-          <DialogTitle className="truncate text-lg font-black tracking-normal">Keyboard shortcuts</DialogTitle>
+          <DialogTitle className="text-lg font-black tracking-normal">Keyboard shortcuts</DialogTitle>
         </div>
         <DialogClose
           ref={closeButtonRef}
           aria-label="Close keyboard shortcuts"
-          className="hotkeys-pointer-control grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="hotkeys-pointer-control grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X aria-hidden="true" size={24} strokeWidth={2.5} />
         </DialogClose>
       </div>
 
-      <label className="mx-3 mt-2 flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border px-3 py-2.5 sm:mx-4">
-        <span className="text-sm font-bold">Character shortcuts</span>
-        <input
-          type="checkbox"
-          checked={characterShortcutsEnabled}
-          onChange={event => onCharacterShortcutsChange(event.target.checked)}
-          className="size-4 cursor-pointer accent-accent"
-        />
-      </label>
-      {!characterShortcutsEnabled ? (
-        <p className="px-6 pt-2 text-sm text-muted-foreground sm:px-7">
-          Letter shortcuts and . repeat are off. {modifierKey.key} shortcuts and Escape still work.
+      <div className="mt-4 rounded-2xl border border-border">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm font-bold">
+          Character shortcuts
+          <input
+            type="checkbox"
+            checked={characterShortcutsEnabled}
+            onChange={event => onCharacterShortcutsChange(event.target.checked)}
+            aria-describedby="character-shortcuts-help"
+            className="size-4 shrink-0 cursor-pointer accent-accent"
+          />
+        </label>
+        <p id="character-shortcuts-help" className="px-3 pb-3 text-sm text-muted-foreground">
+          Enable letter keys and the repeat shortcut. {modifierKey.key} shortcuts and Escape always work.
         </p>
-      ) : null}
+      </div>
 
-      <div className="mt-2 grid gap-1">
+      <div className="my-3 grid">
         {menuItems.map(shortcut => {
           const Icon = shortcut.icon;
 
           return (
-            <div key={shortcut.id} className="flex items-center justify-between gap-4 rounded-2xl px-3 py-3 sm:px-4">
+            <div key={shortcut.id} className="flex items-center justify-between min-h-11 gap-3 py-2">
               <div className="flex min-w-0 items-center gap-3">
                 <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={2.3} />
                 <span
-                  className="truncate text-base font-bold"
+                  className="text-base font-bold"
                   lang={shortcut.id === BLOG_FOCUS_HOTKEY_ACTION ? focusLocale : undefined}
                 >
                   {shortcut.description}
@@ -411,10 +411,7 @@ function HotkeyModal({
                 {shortcut.sequence.map((key, index) => (
                   <kbd
                     key={getHotkeySequenceKey(shortcut.id, key, index)}
-                    className={cn(
-                      "grid min-w-8 place-items-center rounded-lg border border-border bg-secondary px-2 py-1.5",
-                      "font-mono text-xs font-black leading-none text-secondary-foreground shadow-sm",
-                    )}
+                    className="hotkeys-trigger-key hotkeys-command-key"
                   >
                     {key}
                   </kbd>
@@ -425,18 +422,14 @@ function HotkeyModal({
         })}
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-3 border-t border-border px-3 pt-3 pb-0 text-sm font-bold text-muted-foreground sm:px-4">
-        <span className="flex h-8 min-w-0 items-center gap-2">
-          <kbd className="grid place-items-center rounded-lg border border-border bg-secondary px-2 py-1 font-mono text-xs leading-none text-secondary-foreground">
-            {modifierKey.key} /
-          </kbd>
-          <span className="truncate leading-5">toggles this menu</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border pt-4 text-sm font-semibold text-muted-foreground">
+        <span className="flex items-center gap-2">
+          <kbd className="hotkeys-trigger-key hotkeys-command-key">{modifierKey.key} /</kbd>
+          Toggle menu
         </span>
-        <span className="flex h-8 shrink-0 items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-          <kbd className="grid place-items-center rounded-md border border-border/70 bg-secondary/70 px-1.5 py-0.5 font-mono text-[0.6875rem] leading-none text-muted-foreground">
-            .
-          </kbd>
-          <span className="hidden leading-none sm:inline">repeats last</span>
+        <span className="flex items-center gap-2">
+          <kbd className="hotkeys-trigger-key">.</kbd>
+          Repeat last
         </span>
       </div>
     </DialogContent>
