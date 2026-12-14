@@ -10,14 +10,16 @@ import { socialCards, sweepMs } from "./generate-social-images";
 
 type Card = ReturnType<typeof socialCards>[number];
 
-async function* frames(card: Card, poster: Buffer) {
+async function assertPosterMatchesRenderer(card: Card, poster: Buffer) {
   const rendered = await sharp(Buffer.from(card.render())).removeAlpha().raw().toBuffer();
   const original = await sharp(poster).removeAlpha().raw().toBuffer();
 
   if (!rendered.equals(original)) {
     throw new Error(`Poster differs from the renderer: ${card.imagePath}. Regenerate the share image first.`);
   }
+}
 
+async function* frames(card: Card, poster: Buffer) {
   for (let frame = 0; frame < 120; frame++) {
     const elapsed = (frame * 1000) / 30 - 1500;
     if (elapsed <= 0 || elapsed >= sweepMs + 1000) {
@@ -59,6 +61,7 @@ for (const card of socialCards(process.argv[2])) {
     if (probe.success && probe.stdout.toString().trim() === signature) continue;
   }
 
+  await assertPosterMatchesRenderer(card, poster);
   await mkdir(path.dirname(output), { recursive: true });
 
   const temporary = `${output}.${randomUUID()}.mp4`;
