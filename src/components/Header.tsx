@@ -208,7 +208,7 @@ export default function Header() {
             </div>
 
             <div className="site-nav-actions md:@container/actions flex items-center justify-end gap-1 sm:gap-2">
-              <div className="hidden shrink-0 @min-[10.5rem]/actions:grid @min-[10.5rem]/actions:empty:hidden">
+              <div className="hidden shrink-0 @min-[11rem]/actions:grid @min-[11rem]/actions:empty:hidden">
                 <HotkeysLoader />
               </div>
               <a
@@ -216,7 +216,7 @@ export default function Header() {
                 href={SITE_PROFILE.links.github}
                 className={cn(
                   buttonVariants({ variant: "nav", size: "icon" }),
-                  "@min-[14.5rem]/actions:w-auto @min-[14.5rem]/actions:gap-2 @min-[14.5rem]/actions:px-4 @min-[14.5rem]/actions:pl-3",
+                  "@min-[14.5rem]/actions:w-auto @min-[14.5rem]/actions:gap-2 @min-[14.5rem]/actions:px-3",
                 )}
               >
                 <GithubIcon data-icon="inline-start" strokeWidth={2.2} />

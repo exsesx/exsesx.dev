@@ -75,7 +75,7 @@ export function ProjectMediaLink({
 /* Classes stay out of cn(): its merge reads the custom text-title size as a text color and drops it. */
 export function ProjectTitleLink({ project, as: Heading }: { project: Project; as: "h2" | "h3" }) {
   return (
-    <Heading className="text-title font-bold text-foreground">
+    <Heading className="cap-top text-title font-bold text-foreground">
       <Link
         {...getProjectLinkProps(project)}
         data-cuelume-navigate=""
@@ -125,7 +125,7 @@ export default function ProjectCard({ project }: { project: Project }) {
       <ProjectMediaLink project={project} sizes="(min-width: 768px) 40vw, 100vw" className="aspect-[16/10]" />
       <div>
         <ProjectTitleLink project={project} as="h3" />
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">{project.period}</p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{project.period}</p>
       </div>
     </article>
   );

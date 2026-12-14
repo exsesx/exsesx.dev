@@ -1376,11 +1376,12 @@ html[data-blog-focus-bootstrap] .site-header-fade {
 
 .hotkeys-corner-hint,
 .hotkeys-panel {
+  --key-size: 1.5rem;
   --key-radius: 0.4375rem;
 }
 
 .hotkeys-corner-hint {
-  --key-inset: 0.375rem;
+  --key-inset: calc((var(--nav-control) - var(--key-size)) / 2);
   padding: calc(var(--key-inset) - 1px);
   border-radius: calc(var(--key-radius) + var(--key-inset));
 }
@@ -1405,8 +1406,8 @@ html[data-blog-focus-bootstrap] .site-header-fade {
 .hotkeys-trigger-key {
   position: relative;
   display: grid;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: var(--key-size);
+  height: var(--key-size);
   place-items: center;
   isolation: isolate;
   border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);

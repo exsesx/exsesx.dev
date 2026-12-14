@@ -236,8 +236,8 @@ export default function HomePage() {
 
         <section aria-labelledby="work-title">
           <Container>
-            <div className="scroll-rise flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-              <h2 id="work-title" className="section-title max-w-[24ch]">
+            <div className="scroll-rise flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+              <h2 id="work-title" className="section-title max-w-[24ch] [text-box:trim-both_cap_alphabetic]">
                 Client products and the parts I owned
               </h2>
               <Link
@@ -257,7 +257,7 @@ export default function HomePage() {
                 frame and stretches to the copy's height, and the website link sits on the
                 picture's bottom edge. Below xl they stack, so the brand art is never cropped
                 to a portrait. */}
-            <article className="mt-stack grid gap-8 xl:grid-cols-12 xl:gap-x-8">
+            <article className="mt-10 grid gap-x-8 gap-y-5 xl:grid-cols-12">
               <ProjectMedia
                 project={leadProject}
                 sizes="(min-width: 1280px) 56vw, 100vw"
@@ -278,7 +278,7 @@ export default function HomePage() {
               </div>
             </article>
 
-            <div className="mt-stack grid gap-x-8 gap-y-16 lg:grid-cols-12">
+            <div className="mt-14 grid gap-x-8 gap-y-14 sm:mt-16 sm:gap-y-16 lg:grid-cols-12">
               {moreProjects.map((project, index) => (
                 <article
                   key={project.id}
