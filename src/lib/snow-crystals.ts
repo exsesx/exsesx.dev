@@ -1,4 +1,4 @@
-export type SnowFlakeKind = "crystal" | "dot";
+export type SnowFlakeKind = "crystal" | "star";
 export type SnowDepthLayer = "far" | "mid" | "near";
 
 export type SnowFlake = Readonly<{
@@ -26,10 +26,15 @@ export type SnowFlake = Readonly<{
 }>;
 
 /*
+ * Minimalist six-spoke star for distant 6-7.5 px flakes: three intersecting
+ * axes at 0/60/120 degrees without branch ticks so small flakes stay sharp.
+ */
+export const SNOW_STAR_PATHS = ["M12 3.5V20.5", "M4.64 7.75L19.36 16.25", "M19.36 7.75L4.64 16.25"] as const;
+
+/*
  * Crisp six-arm geometric snowflake in a 24x24 viewBox: three intersecting
- * axes at 0/60/120 degrees plus delicate 60-degree branch ticks. Renders
- * sharply at 8-15 px on any DPR without competing with MonoLisa glyphs or
- * looking like fuzzy blurred dots.
+ * axes at 0/60/120 degrees plus delicate 60-degree branch ticks for 9-14.5 px
+ * mid and foreground flakes.
  */
 export const SNOW_CRYSTAL_PATHS = [
   "M12 2.5V21.5",
@@ -44,160 +49,161 @@ export const SNOW_CRYSTAL_PATHS = [
 ] as const;
 
 /*
- * 28 depth-stratified flakes (16 on mobile, 28 on desktop) with coprime
- * fall/sway periods so trajectories never visibly repeat. Edges carry fuller
- * crystals while center-column flakes stay lighter and smaller so prose stays
- * easy to read.
+ * 28 depth-stratified snowflakes (16 on mobile, 28 on desktop) with coprime
+ * fall/sway periods so trajectories never visibly repeat. Distant flakes use
+ * tiny 6-7.5 px six-spoke stars; mid and near layers use branched crystals.
+ * Edges carry fuller snowflakes while center-column flakes stay lighter so
+ * prose remains easy to read.
  */
 export const SNOW_FLAKES: readonly SnowFlake[] = [
-  // Far layer: tiny atmospheric snow grains (slow, quiet)
+  // Far layer: tiny minimalist six-spoke stars (6-7.5 px, slow, quiet)
   {
     id: "f1",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     xPct: 6,
-    size: 3.5,
+    size: 6.5,
     fallMs: 21300,
     fallDelayMs: -4200,
     swayMs: 4100,
     swayDelayMs: -900,
     swayPx: 11,
-    rotateDeg: 0,
-    opacity: 0.34,
+    rotateDeg: 18,
+    opacity: 0.36,
   },
   {
     id: "f2",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     desktopOnly: true,
     xPct: 14,
-    size: 4,
+    size: 7,
     fallMs: 24700,
     fallDelayMs: -16800,
     swayMs: 4700,
     swayDelayMs: -2100,
     swayPx: 13,
-    rotateDeg: 0,
-    opacity: 0.32,
+    rotateDeg: -20,
+    opacity: 0.34,
   },
   {
     id: "f3",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     xPct: 24,
-    size: 3.5,
+    size: 6.5,
     fallMs: 19900,
     fallDelayMs: -11200,
     swayMs: 3900,
     swayDelayMs: -1400,
     swayPx: 10,
-    rotateDeg: 0,
-    opacity: 0.28,
+    rotateDeg: 16,
+    opacity: 0.3,
   },
   {
     id: "f4",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     desktopOnly: true,
     xPct: 36,
-    size: 3,
+    size: 6,
     fallMs: 23100,
     fallDelayMs: -7600,
     swayMs: 4300,
     swayDelayMs: -600,
     swayPx: 9,
-    rotateDeg: 0,
-    opacity: 0.22,
+    rotateDeg: -14,
+    opacity: 0.24,
   },
   {
     id: "f5",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     xPct: 48,
-    size: 3.5,
+    size: 6,
     fallMs: 22300,
     fallDelayMs: -18900,
     swayMs: 4900,
     swayDelayMs: -2700,
     swayPx: 10,
-    rotateDeg: 0,
-    opacity: 0.2,
+    rotateDeg: 15,
+    opacity: 0.22,
   },
   {
     id: "f6",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     desktopOnly: true,
     xPct: 57,
-    size: 3,
+    size: 6,
     fallMs: 25700,
     fallDelayMs: -3100,
     swayMs: 5300,
     swayDelayMs: -1900,
     swayPx: 9,
-    rotateDeg: 0,
-    opacity: 0.22,
+    rotateDeg: -16,
+    opacity: 0.24,
   },
   {
     id: "f7",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     xPct: 68,
-    size: 4,
+    size: 7,
     fallMs: 20700,
     fallDelayMs: -14100,
     swayMs: 4100,
     swayDelayMs: -300,
     swayPx: 12,
-    rotateDeg: 0,
-    opacity: 0.28,
+    rotateDeg: 18,
+    opacity: 0.3,
   },
   {
     id: "f8",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     desktopOnly: true,
     xPct: 79,
-    size: 3.5,
+    size: 6.5,
     fallMs: 23900,
     fallDelayMs: -9400,
     swayMs: 4700,
     swayDelayMs: -3200,
     swayPx: 11,
-    rotateDeg: 0,
-    opacity: 0.32,
+    rotateDeg: -18,
+    opacity: 0.34,
   },
   {
     id: "f9",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     xPct: 87,
-    size: 4,
+    size: 7,
     fallMs: 19300,
     fallDelayMs: -15600,
     swayMs: 3700,
     swayDelayMs: -1100,
     swayPx: 12,
-    rotateDeg: 0,
-    opacity: 0.34,
+    rotateDeg: 20,
+    opacity: 0.36,
   },
   {
     id: "f10",
-    kind: "dot",
+    kind: "star",
     layer: "far",
     desktopOnly: true,
-    xPct: 95,
-    size: 3.5,
+    xPct: 93,
+    size: 6.5,
     fallMs: 22900,
     fallDelayMs: -5800,
     swayMs: 4300,
     swayDelayMs: -2400,
     swayPx: 10,
-    rotateDeg: 0,
-    opacity: 0.34,
+    rotateDeg: -16,
+    opacity: 0.36,
   },
 
-  // Mid layer: delicate six-arm crystals and small grains
+  // Mid layer: delicate six-arm crystals and small stars
   {
     id: "m1",
     kind: "crystal",
@@ -229,16 +235,16 @@ export const SNOW_FLAKES: readonly SnowFlake[] = [
   },
   {
     id: "m3",
-    kind: "dot",
+    kind: "star",
     layer: "mid",
     xPct: 21,
-    size: 5,
+    size: 7.5,
     fallMs: 15700,
     fallDelayMs: -7400,
     swayMs: 3700,
     swayDelayMs: -800,
     swayPx: 18,
-    rotateDeg: 0,
+    rotateDeg: 22,
     opacity: 0.44,
   },
   {
@@ -272,17 +278,17 @@ export const SNOW_FLAKES: readonly SnowFlake[] = [
   },
   {
     id: "m6",
-    kind: "dot",
+    kind: "star",
     layer: "mid",
     desktopOnly: true,
     xPct: 54,
-    size: 4.5,
+    size: 7,
     fallMs: 16300,
     fallDelayMs: -12600,
     swayMs: 4100,
     swayDelayMs: -2900,
     swayPx: 16,
-    rotateDeg: 0,
+    rotateDeg: -18,
     opacity: 0.28,
   },
   {
@@ -316,16 +322,16 @@ export const SNOW_FLAKES: readonly SnowFlake[] = [
   },
   {
     id: "m9",
-    kind: "dot",
+    kind: "star",
     layer: "mid",
     xPct: 83,
-    size: 5,
+    size: 7.5,
     fallMs: 14300,
     fallDelayMs: -10800,
     swayMs: 4100,
     swayDelayMs: -1500,
     swayPx: 19,
-    rotateDeg: 0,
+    rotateDeg: 20,
     opacity: 0.46,
   },
   {
@@ -338,7 +344,7 @@ export const SNOW_FLAKES: readonly SnowFlake[] = [
     fallDelayMs: -6400,
     swayMs: 5100,
     swayDelayMs: -2600,
-    swayPx: 20,
+    swayPx: 14,
     rotateDeg: 26,
     opacity: 0.54,
   },
@@ -354,7 +360,7 @@ export const SNOW_FLAKES: readonly SnowFlake[] = [
     fallDelayMs: -6100,
     swayMs: 3700,
     swayDelayMs: -1800,
-    swayPx: 28,
+    swayPx: 26,
     rotateDeg: 34,
     opacity: 0.68,
   },
@@ -426,7 +432,7 @@ export const SNOW_FLAKES: readonly SnowFlake[] = [
     fallDelayMs: -3200,
     swayMs: 4300,
     swayDelayMs: -600,
-    swayPx: 30,
+    swayPx: 26,
     rotateDeg: -34,
     opacity: 0.68,
   },

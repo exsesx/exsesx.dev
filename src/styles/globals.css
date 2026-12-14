@@ -1902,11 +1902,6 @@ html:active-view-transition .site-header-fade {
   animation: snow-sway var(--snow-sway-duration, 4.3s) ease-in-out var(--snow-sway-delay, 0s) infinite alternate;
 }
 
-.snow-flake-dot {
-  border-radius: 9999px;
-  background: currentColor;
-}
-
 .snow-layer[data-snow-paused="true"] .snow-flake,
 .snow-layer[data-snow-paused="true"] .snow-flake-body {
   animation-play-state: paused;

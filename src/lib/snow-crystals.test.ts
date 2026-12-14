@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { SNOW_CRYSTAL_PATHS, SNOW_FLAKES } from "./snow-crystals";
+import { SNOW_CRYSTAL_PATHS, SNOW_FLAKES, SNOW_STAR_PATHS } from "./snow-crystals";
 
 function gcd(a: number, b: number): number {
   let x = Math.abs(Math.round(a));
@@ -16,7 +16,8 @@ function gcd(a: number, b: number): number {
 
 describe("snow crystals", () => {
   test("defines crisp six-arm crystal geometry and depth-stratified non-syncing flakes", () => {
-    expect(SNOW_CRYSTAL_PATHS.length).toBeGreaterThanOrEqual(3);
+    expect(SNOW_STAR_PATHS).toHaveLength(3);
+    expect(SNOW_CRYSTAL_PATHS.length).toBeGreaterThanOrEqual(9);
     expect(SNOW_FLAKES.length).toBeGreaterThanOrEqual(20);
 
     const mobileFlakes = SNOW_FLAKES.filter(flake => !flake.desktopOnly);
@@ -29,7 +30,7 @@ describe("snow crystals", () => {
     for (const flake of SNOW_FLAKES) {
       expect(flake.xPct).toBeGreaterThanOrEqual(3);
       expect(flake.xPct).toBeLessThanOrEqual(97);
-      expect(flake.size).toBeGreaterThan(0);
+      expect(flake.size).toBeGreaterThanOrEqual(6);
       expect(flake.fallMs).toBeGreaterThanOrEqual(9000);
       expect(flake.fallDelayMs).toBeLessThan(0);
       expect(Math.abs(flake.fallDelayMs)).toBeLessThan(flake.fallMs);

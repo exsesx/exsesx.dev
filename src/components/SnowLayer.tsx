@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, useEffect, useState } from "react";
-import { SNOW_CRYSTAL_PATHS, SNOW_FLAKES } from "@/lib/snow-crystals";
+import { SNOW_CRYSTAL_PATHS, SNOW_FLAKES, SNOW_STAR_PATHS } from "@/lib/snow-crystals";
 import { useSnowActive } from "./useSnowActive";
 
 type FallStyle = CSSProperties & {
@@ -70,6 +70,8 @@ function SnowField() {
           "--snow-sway-x": `${flake.swayPx}px`,
           "--snow-rotate": `${flake.rotateDeg}deg`,
         };
+        const paths = flake.kind === "crystal" ? SNOW_CRYSTAL_PATHS : SNOW_STAR_PATHS;
+        const strokeWidth = flake.kind === "crystal" ? 1.75 : 2.1;
 
         return (
           <span
@@ -78,15 +80,11 @@ function SnowField() {
             data-snow-depth={flake.layer}
             style={fallStyle}
           >
-            {flake.kind === "crystal" ? (
-              <svg aria-hidden="true" className="snow-flake-body" viewBox="0 0 24 24" fill="none" style={swayStyle}>
-                {SNOW_CRYSTAL_PATHS.map(d => (
-                  <path key={d} d={d} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-                ))}
-              </svg>
-            ) : (
-              <span className="snow-flake-body snow-flake-dot" style={swayStyle} />
-            )}
+            <svg aria-hidden="true" className="snow-flake-body" viewBox="0 0 24 24" fill="none" style={swayStyle}>
+              {paths.map(d => (
+                <path key={d} d={d} stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" />
+              ))}
+            </svg>
           </span>
         );
       })}
