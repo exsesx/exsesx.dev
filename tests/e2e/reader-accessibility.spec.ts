@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { specialties } from "../../src/lib/projects";
 
-// How long a test holds a key that should scroll, like a person pressing it.
-const KEY_HOLD_MS = 50;
-
 if (!("Bun" in globalThis)) {
   test.describe("reader accessibility", () => {
     test("scrolling past the end of a constrained dropdown keeps it open", async ({ page, browserName }) => {
@@ -151,13 +148,10 @@ if (!("Bun" in globalThis)) {
         await page.keyboard.press("Tab");
         await expect(tableScroll).toBeFocused();
         await expect(tableScroll).toHaveCSS("outline-width", "2px");
-        // WebKit drops a keyboard scroll when keydown and keyup reach the scrolling tree in the
-        // same commit, which happens whenever a requestAnimationFrame loop runs, so hold the key.
+        // WebKit can settle native keyboard scrolling after focus has already moved.
         await expect
           .poll(async () => {
-            await page.keyboard.down("ArrowRight");
-            await page.waitForTimeout(KEY_HOLD_MS);
-            await page.keyboard.up("ArrowRight");
+            await page.keyboard.press("ArrowRight");
             return tableScroll.evaluate(element => element.scrollLeft);
           })
           .toBeGreaterThan(0);

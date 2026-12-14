@@ -44,7 +44,13 @@ export default defineConfig({
     },
     {
       name: "mobile-webkit-iphone-17-pro",
-      testMatch: [MOBILE_SAFARI_SPEC, /reader-accessibility\.spec\.ts/, /diagram-rendering\.spec\.ts/],
+      testMatch: [
+        MOBILE_SAFARI_SPEC,
+        /reader-accessibility\.spec\.ts/,
+        /diagram-rendering\.spec\.ts/,
+        /seasonal-snow\.spec\.ts/,
+      ],
+      grepInvert: DESKTOP_ONLY,
       use: {
         ...devices["iPhone 17 Pro"],
       },

@@ -1,65 +1,93 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import { getServerSnowSnapshot, getSnowSnapshot, subscribeToSnow } from "@/lib/snow-preference";
-import { useMotionReduced } from "@/lib/use-motion-reduced";
-import { useBlogFocus } from "./blog/BlogFocusProvider";
+import { type CSSProperties, useEffect, useState } from "react";
+import { SNOW_CRYSTAL_PATHS, SNOW_FLAKES, SNOW_STAR_PATHS } from "@/lib/snow-crystals";
+import { useSnowActive } from "./useSnowActive";
+
+type FallStyle = CSSProperties & {
+  "--snow-fall-duration": string;
+  "--snow-fall-delay": string;
+  "--snow-opacity": number;
+};
+
+type SwayStyle = CSSProperties & {
+  "--snow-sway-duration": string;
+  "--snow-sway-delay": string;
+  "--snow-sway-x": string;
+  "--snow-rotate": string;
+};
 
 /*
- * December snow. Out of season, switched off, with Motion off, or in reader
- * focus mode nothing renders and the engine is never downloaded. Unmounting
- * stops the engine and takes the canvas with it, so switching off clears the
- * screen at once.
+ * December snowfall. Renders nothing outside winter, when Snow or Motion is
+ * off, or in reader focus mode. Pure GPU-composited CSS transforms (zero rAF,
+ * zero canvas backing store), using coprime fall/sway durations so trajectories
+ * stay organic and pausing automatically when the tab is hidden.
  */
 export default function SnowLayer() {
-  const snowSetting = useSyncExternalStore(subscribeToSnow, getSnowSnapshot, getServerSnowSnapshot);
-  const motionReduced = useMotionReduced();
-  const { isFocusMode } = useBlogFocus();
+  const snowActive = useSnowActive();
 
-  if (snowSetting !== "on" || motionReduced || isFocusMode) {
+  if (!snowActive) {
     return null;
   }
 
-  return <SnowCanvas />;
+  return <SnowField />;
 }
 
-function SnowCanvas() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pileContainerRef = useRef<HTMLDivElement>(null);
+function SnowField() {
+  const [isPaused, setIsPaused] = useState(() => (typeof document !== "undefined" ? document.hidden : false));
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const pileContainer = pileContainerRef.current;
+    const handleVisibilityChange = () => {
+      setIsPaused(document.hidden);
+    };
 
-    if (canvas === null || pileContainer === null) {
-      return;
-    }
-
-    let stopSnow: (() => void) | null = null;
-    let isDisposed = false;
-
-    import("@/lib/snow-engine")
-      .then(({ startSnow }) => {
-        if (!isDisposed) {
-          stopSnow = startSnow(canvas, pileContainer);
-        }
-      })
-      .catch(() => {
-        // Decoration only: a chunk that fails to load leaves the page as it was.
-      });
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      isDisposed = true;
-      stopSnow?.();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
 
-  // The engine fills the pile container with one small canvas per pile.
   return (
-    <>
-      <div ref={pileContainerRef} aria-hidden="true" className="snow-piles" />
-      {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas without tabIndex is not focusable, and the snow is decoration. */}
-      <canvas ref={canvasRef} aria-hidden="true" className="snow-layer" />
-    </>
+    <div
+      aria-hidden="true"
+      className="snow-layer"
+      data-snow-layer="active"
+      data-snow-paused={isPaused ? "true" : undefined}
+    >
+      {SNOW_FLAKES.map(flake => {
+        const fallStyle: FallStyle = {
+          left: `${flake.xPct}%`,
+          "--snow-fall-duration": `${flake.fallMs}ms`,
+          "--snow-fall-delay": `${flake.fallDelayMs}ms`,
+          "--snow-opacity": flake.opacity,
+        };
+        const swayStyle: SwayStyle = {
+          width: `${flake.size}px`,
+          height: `${flake.size}px`,
+          "--snow-sway-duration": `${flake.swayMs}ms`,
+          "--snow-sway-delay": `${flake.swayDelayMs}ms`,
+          "--snow-sway-x": `${flake.swayPx}px`,
+          "--snow-rotate": `${flake.rotateDeg}deg`,
+        };
+        const paths = flake.kind === "crystal" ? SNOW_CRYSTAL_PATHS : SNOW_STAR_PATHS;
+        const strokeWidth = flake.kind === "crystal" ? 1.75 : 2.1;
+
+        return (
+          <span
+            key={flake.id}
+            className={flake.desktopOnly ? "snow-flake snow-flake--desktop" : "snow-flake"}
+            data-snow-depth={flake.layer}
+            style={fallStyle}
+          >
+            <svg aria-hidden="true" className="snow-flake-body" viewBox="0 0 24 24" fill="none" style={swayStyle}>
+              {paths.map(d => (
+                <path key={d} d={d} stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" />
+              ))}
+            </svg>
+          </span>
+        );
+      })}
+    </div>
   );
 }
