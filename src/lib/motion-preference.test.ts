@@ -8,7 +8,7 @@ function setGlobal(name: "document" | "window", value: unknown) {
   Object.defineProperty(globalThis, name, { configurable: true, value, writable: true });
 }
 
-function installTestWindow({ reduced }: { reduced: boolean }) {
+function installTestWindow({ reduced, throwOnSet = false }: { reduced: boolean; throwOnSet?: boolean }) {
   const eventTarget = new EventTarget();
   const storedValues = new Map<string, string>();
   const dataset: Record<string, string> = {};
@@ -19,14 +19,17 @@ function installTestWindow({ reduced }: { reduced: boolean }) {
     dispatchEvent: eventTarget.dispatchEvent.bind(eventTarget),
     localStorage: {
       getItem: (key: string) => storedValues.get(key) ?? null,
-      setItem: (key: string, value: string) => storedValues.set(key, value),
+      setItem: (key: string, value: string) => {
+        if (throwOnSet) throw new Error("QuotaExceededError");
+        storedValues.set(key, value);
+      },
     },
     matchMedia: () => ({ matches: reduced }),
     removeEventListener: eventTarget.removeEventListener.bind(eventTarget),
   });
   setGlobal("document", { documentElement: { dataset } });
 
-  return { dataset };
+  return { dataset, storedValues };
 }
 
 afterEach(() => {
@@ -65,5 +68,22 @@ describe("motion preference", () => {
     setMotionEnabled(true);
 
     expect(getMotionSnapshot()).toBe("reduced");
+  });
+
+  test("honors the in-memory toggle when setItem throws while getItem still succeeds", () => {
+    const { dataset, storedValues } = installTestWindow({ reduced: false, throwOnSet: true });
+    storedValues.set("exsesx:motion", "true");
+
+    setMotionEnabled(false);
+
+    expect(dataset.motion).toBe("off");
+    expect(getMotionSnapshot()).toBe("off");
+    expect(isMotionReduced()).toBe(true);
+
+    setMotionEnabled(true);
+
+    expect(dataset.motion).toBeUndefined();
+    expect(getMotionSnapshot()).toBe("on");
+    expect(isMotionReduced()).toBe(false);
   });
 });

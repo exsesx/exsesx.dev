@@ -14,9 +14,16 @@ const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 export type MotionSetting = "on" | "off" | "reduced";
 
 let volatileMotionEnabled: boolean | null = null;
+// Set when the last write failed while reads still work (a full quota), so
+// the stored value is stale and the in-memory one wins.
+let didMotionWriteFail = false;
 let reducedMotionQuery: MediaQueryList | null = null;
 
 function getStoredMotionEnabled() {
+  if (didMotionWriteFail && volatileMotionEnabled !== null) {
+    return volatileMotionEnabled;
+  }
+
   try {
     return window.localStorage.getItem(MOTION_STORAGE_KEY) !== "false";
   } catch {
@@ -52,14 +59,22 @@ export function isMotionReduced() {
 
 export function subscribeToMotion(callback: () => void) {
   const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== MOTION_STORAGE_KEY) {
+      return;
+    }
+
+    didMotionWriteFail = false;
+    callback();
+  };
 
   window.addEventListener(MOTION_CHANGE_EVENT, callback);
-  window.addEventListener("storage", callback);
+  window.addEventListener("storage", handleStorage);
   reducedMotion.addEventListener("change", callback);
 
   return () => {
     window.removeEventListener(MOTION_CHANGE_EVENT, callback);
-    window.removeEventListener("storage", callback);
+    window.removeEventListener("storage", handleStorage);
     reducedMotion.removeEventListener("change", callback);
   };
 }
@@ -69,8 +84,10 @@ export function setMotionEnabled(enabled: boolean) {
 
   try {
     window.localStorage.setItem(MOTION_STORAGE_KEY, String(enabled));
+    didMotionWriteFail = false;
   } catch {
     // Restricted storage should not make the setting unusable.
+    didMotionWriteFail = true;
   }
 
   // Applies at once: CSS reads the attribute, so nothing waits for a reload.

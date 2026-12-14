@@ -124,11 +124,14 @@ function noFlashScript(
     paintSafariChrome(darkMode);
   }
 
+  // December's "winter" gates the snow (src/lib/snow-preference.ts).
   function setSeason() {
     var now = new Date();
 
     if (now.getMonth() === 5) {
       element.dataset.season = "pride";
+    } else if (now.getMonth() === 11) {
+      element.dataset.season = "winter";
     } else {
       delete element.dataset.season;
     }
@@ -183,8 +186,14 @@ function noFlashScript(
 
   setSeason();
   window.setInterval(setSeason, 60 * 60 * 1000);
-  window.addEventListener("storage", applyTheme);
-  window.addEventListener("storage", applyMotion);
+  window.addEventListener("storage", (event: StorageEvent) => {
+    if (event.key === null || event.key === storageKey) {
+      applyTheme();
+    }
+    if (event.key === null || event.key === motion.storageKey) {
+      applyMotion();
+    }
+  });
   window.addEventListener("exsesx:theme-change", applyTheme);
   window.addEventListener("pageshow", refreshSafariChromeSample);
 
