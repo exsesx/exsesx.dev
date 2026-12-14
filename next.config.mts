@@ -29,10 +29,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   pageExtensions: ["js", "jsx", "mdx", "ts", "tsx"],
   experimental: {
-    // Turbopack's persistent build cache is intentionally off: on Vercel it
-    // reused a stale compiled globals.css, deploying new markup with the old
-    // stylesheet (nav pill broke in production, 2026-07-02).
-    turbopackFileSystemCacheForBuild: false,
+    // On by default; kept explicit because it shipped a stale globals.css on Vercel in July 2026 (16.3 preview).
+    // Re-tested on 16.5 Vercel previews with CSS-only and markup-only edits: both served fresh CSS.
+    // If a deploy ever serves old styles, redeploy without the build cache, then set this to false.
+    turbopackFileSystemCacheForBuild: true,
     useTypeScriptCli: true,
   },
   turbopack: {

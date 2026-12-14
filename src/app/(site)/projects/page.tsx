@@ -35,7 +35,7 @@ function getWebsiteLabel(href: string) {
  */
 function ProjectRow({ project, preloadMedia }: { project: Project; preloadMedia: boolean }) {
   return (
-    <li className="grid gap-x-8 gap-y-5 md:grid-cols-12 md:items-baseline">
+    <li className="grid grid-cols-1 gap-x-8 gap-y-5 wrap-anywhere md:grid-cols-12 md:items-baseline">
       <ProjectMediaLink
         project={project}
         sizes="(min-width: 1024px) 26vw, (min-width: 768px) 38vw, 100vw"
@@ -59,14 +59,14 @@ function ProjectRow({ project, preloadMedia }: { project: Project; preloadMedia:
             target="_blank"
           >
             {getWebsiteLabel(project.href)}
-            <ArrowUpRight aria-hidden="true" className="size-4" strokeWidth={2.4} />
+            <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.4} />
           </a>
         ) : null}
       </div>
 
       <div className="flex min-w-0 flex-col gap-5 md:col-span-7 lg:col-span-5">
         <p className="max-w-[60ch] text-base leading-7 text-muted-foreground">{project.description}</p>
-        <ProjectTags project={project} />
+        {project.tags.length > 0 && <ProjectTags project={project} />}
       </div>
     </li>
   );

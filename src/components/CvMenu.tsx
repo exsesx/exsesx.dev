@@ -286,7 +286,7 @@ function CvMenu() {
       <div
         className={cn(
           buttonVariants({ variant: "glass", size: "lg" }),
-          "gap-0 overflow-hidden !p-0 active:scale-none hover:!bg-secondary",
+          "h-12 gap-0 overflow-hidden !p-0 whitespace-nowrap active:scale-none hover:!bg-secondary",
           isOpen && "border-ring/50 text-accent",
         )}
       >

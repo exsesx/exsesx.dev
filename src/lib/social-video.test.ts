@@ -15,6 +15,7 @@ describe("social share videos", () => {
       const videoFile = Bun.file(new URL(`../../public${socialVideoPath(card.imagePath)}`, import.meta.url));
 
       expect(await posterFile.exists()).toBe(true);
+      expect(posterFile.size).toBeGreaterThan(0);
       expect(await videoFile.exists()).toBe(true);
       expect(videoFile.size).toBeGreaterThan(0);
     }
