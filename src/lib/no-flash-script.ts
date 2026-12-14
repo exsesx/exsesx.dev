@@ -186,8 +186,14 @@ function noFlashScript(
 
   setSeason();
   window.setInterval(setSeason, 60 * 60 * 1000);
-  window.addEventListener("storage", applyTheme);
-  window.addEventListener("storage", applyMotion);
+  window.addEventListener("storage", (event: StorageEvent) => {
+    if (event.key === null || event.key === storageKey) {
+      applyTheme();
+    }
+    if (event.key === null || event.key === motion.storageKey) {
+      applyMotion();
+    }
+  });
   window.addEventListener("exsesx:theme-change", applyTheme);
   window.addEventListener("pageshow", refreshSafariChromeSample);
 

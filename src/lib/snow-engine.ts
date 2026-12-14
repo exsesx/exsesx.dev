@@ -273,7 +273,7 @@ function getCornerProfile(x: number, radius: number) {
   return { drop, flatness: progress * progress };
 }
 
-function createLedge(element: Element): Ledge {
+function createLedge(element: Element, now: number): Ledge {
   return {
     element,
     isNearViewport: false,
@@ -290,7 +290,7 @@ function createLedge(element: Element): Ledge {
     drops: new Float32Array(0),
     deepestDrop: 0,
     peak: 0,
-    lastSimulatedAt: performance.now(),
+    lastSimulatedAt: now,
     isSettling: false,
     needsDraw: false,
     changeSinceDraw: 0,
@@ -309,6 +309,7 @@ function rebuildProfile(ledge: Ledge) {
   const caps = new Float32Array(binCount);
   const drops = new Float32Array(binCount);
   let deepestDrop = 0;
+  let peak = 0;
 
   for (let index = 0; index < binCount; index++) {
     const x = (index + 0.5) * binWidth;
@@ -325,6 +326,7 @@ function rebuildProfile(ledge: Ledge) {
       const previousIndex = Math.min(previous.length - 1, Math.floor((index / binCount) * previous.length));
 
       heights[index] = Math.min(cap, previous[previousIndex]);
+      peak = Math.max(peak, heights[index]);
     }
   }
 
@@ -333,6 +335,7 @@ function rebuildProfile(ledge: Ledge) {
   ledge.caps = caps;
   ledge.drops = drops;
   ledge.deepestDrop = deepestDrop;
+  ledge.peak = peak;
   ledge.needsProfile = false;
 }
 
@@ -469,7 +472,7 @@ function drawPile(context: CanvasRenderingContext2D, ledge: Ledge, isDark: boole
   const top = PILE_CANVAS_HEADROOM;
   const last = heights.length - 1;
 
-  context.clearRect(0, 0, ledge.width, PILE_CANVAS_HEADROOM + ledge.deepestDrop + 1);
+  context.clearRect(0, 0, ledge.width, Math.ceil(PILE_CANVAS_HEADROOM + ledge.deepestDrop + 1));
   context.beginPath();
   context.moveTo(0, top + drops[0]);
   context.lineTo(binWidth / 2, top + drops[0] - heights[0]);
@@ -581,7 +584,7 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
     ledges.delete(ledge.element);
   }
 
-  function scanLedges() {
+  function scanLedges(now: number) {
     const found = new Set(document.querySelectorAll(LEDGE_SELECTOR));
 
     for (const ledge of ledges.values()) {
@@ -592,7 +595,7 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
 
     for (const element of found) {
       if (!ledges.has(element)) {
-        ledges.set(element, createLedge(element));
+        ledges.set(element, createLedge(element, now));
         visibilityObserver.observe(element);
       }
     }
@@ -664,7 +667,7 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
     }
 
     if (ledge.isSettling || isMeltStepDue) {
-      const change = simulatePile(ledge, (now - ledge.lastSimulatedAt) / 1000, sweepForward);
+      const change = simulatePile(ledge, Math.max(0, (now - ledge.lastSimulatedAt) / 1000), sweepForward);
 
       ledge.lastSimulatedAt = now;
       ledge.changeSinceDraw += change;
@@ -694,7 +697,7 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
     let pileOrigin: DOMRect | null = null;
 
     if (now >= nextScanAt) {
-      scanLedges();
+      scanLedges(now);
       nextScanAt = now + LEDGE_SCAN_INTERVAL_MS;
     }
 
@@ -777,7 +780,7 @@ export function startSnow(canvas: HTMLCanvasElement, pileContainer: HTMLElement)
   function drawFrame(now: number) {
     frameId = window.requestAnimationFrame(drawFrame);
 
-    const elapsed = Math.min((now - lastFrameAt) / 1000, MAX_FRAME_SECONDS);
+    const elapsed = Math.min(Math.max(0, (now - lastFrameAt) / 1000), MAX_FRAME_SECONDS);
     const scrollY = window.scrollY;
 
     lastFrameAt = now;

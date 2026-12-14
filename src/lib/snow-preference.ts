@@ -43,15 +43,23 @@ export function getServerSnowSnapshot(): SnowSetting {
 
 export function subscribeToSnow(callback: () => void) {
   const seasonObserver = new MutationObserver(callback);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== SNOW_STORAGE_KEY) {
+      return;
+    }
+
+    didSnowWriteFail = false;
+    callback();
+  };
 
   seasonObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-season"] });
   window.addEventListener(SNOW_CHANGE_EVENT, callback);
-  window.addEventListener("storage", callback);
+  window.addEventListener("storage", handleStorage);
 
   return () => {
     seasonObserver.disconnect();
     window.removeEventListener(SNOW_CHANGE_EVENT, callback);
-    window.removeEventListener("storage", callback);
+    window.removeEventListener("storage", handleStorage);
   };
 }
 
