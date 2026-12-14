@@ -663,6 +663,138 @@ html[data-season="pride"] .logo-mark-pride {
   }
 }
 
+/*
+ * December snow: two scales, one motif. Crisp six-arm crystals fall through
+ * AsciiField's masked masthead space and rest within 4.5s, while one matching
+ * crystal descends into the V notch of the nav logo and rests until Snow is
+ * switched off. Pure CSS transforms and opacity — zero rAF callbacks.
+ */
+.masthead-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: color-mix(in oklab, var(--foreground) 58%, var(--accent) 18%);
+  opacity: 0;
+  transition: opacity 240ms var(--ease-out);
+}
+
+.masthead-snow[data-snow-masked="true"] {
+  opacity: 1;
+}
+
+.dark .masthead-snow {
+  color: color-mix(in oklab, var(--foreground) 76%, var(--accent) 12%);
+}
+
+.masthead-snow-flake {
+  position: absolute;
+  will-change: transform, opacity;
+  animation-name: masthead-snow-fall;
+  animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  animation-fill-mode: both;
+}
+
+@keyframes masthead-snow-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) rotate(0deg);
+  }
+
+  18% {
+    opacity: var(--snow-opacity, 0.65);
+  }
+
+  78% {
+    opacity: var(--snow-opacity, 0.65);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--snow-drift-x, 12px), var(--snow-fall-y, 72px), 0) rotate(var(--snow-rotate, 28deg));
+  }
+}
+
+.logo-snow-settle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logo-snow-settle 1.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.logo-snow-grain-a {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logo-snow-grain-a 2.1s ease-out both;
+}
+
+.logo-snow-grain-b {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logo-snow-grain-b 2.4s ease-out 120ms both;
+}
+
+@keyframes logo-snow-settle {
+  0% {
+    opacity: 0;
+    transform: translate3d(-18px, -190px, 0) rotate(-36deg);
+  }
+
+  22% {
+    opacity: 0.96;
+  }
+
+  100% {
+    opacity: 0.96;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes logo-snow-grain-a {
+  0% {
+    opacity: 0;
+    transform: translate3d(-16px, -210px, 0);
+  }
+
+  25% {
+    opacity: 0.72;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(18px, 190px, 0);
+  }
+}
+
+@keyframes logo-snow-grain-b {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, -200px, 0);
+  }
+
+  25% {
+    opacity: 0.68;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(-16px, 210px, 0);
+  }
+}
+
+@variant reduced-motion {
+  .masthead-snow,
+  .logo-mark-snow {
+    display: none;
+  }
+}
+
+@media print {
+  .masthead-snow,
+  .logo-mark-snow {
+    display: none;
+  }
+}
+
 /* Forced colours drop the tile's fill but not the mark's, which left the V
    near-black on a black system canvas. The mark takes the link colour and the
    tile keeps its round edge as a system-colour ring. */
@@ -1855,77 +1987,6 @@ html:active-view-transition .site-header-fade {
 
 ::view-transition-group(persistent-nav-fade) {
   z-index: 29;
-}
-
-/*
- * December snow (SnowLayer). Above the page, below the fixed header (z-50),
- * popups and tooltips (z-50), floating blog controls (z-70 and up), and
- * dialogs and drawers (z-90). It stops short of every viewport edge: Safari
- * 26 probes 4px inside each edge for a fixed element to tint its chrome from,
- * and counts a full-viewport canvas as one even when it is transparent and
- * pointer-events: none. Clear of the probes, the chrome samples as before.
- */
-.snow-layer {
-  --snow-edge-gap: 8px;
-  position: fixed;
-  top: var(--snow-edge-gap);
-  left: var(--snow-edge-gap);
-  z-index: 45;
-  width: calc(100% - var(--snow-edge-gap) * 2);
-  height: calc(100% - var(--snow-edge-gap) * 2);
-  pointer-events: none;
-}
-
-/*
- * Snow piles, one canvas per pile, placed in the page so they scroll with the
- * element they sit on, at the flakes' layer. The container is absolute at the
- * origin of BlogFocusProvider's relative isolate wrapper (inside body) and has
- * no size, so it never shifts layout and its own box contains none of Safari's
- * edge probes. Piles are neither fixed nor sticky, so Safari never tints from
- * them. Each sits on an element already in the page and goes when the element
- * does, so it adds no scrollable area; overflow-x: clip covers the sideways case.
- */
-.snow-piles {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 45;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-.snow-piles > canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-/* The flakes keep falling through a route change instead of freezing in the
-   page snapshot, like the header above: live, above the morph (20), below
-   the header (29, 30). */
-html:active-view-transition .snow-layer {
-  view-transition-name: snow-layer;
-}
-
-::view-transition-old(snow-layer) {
-  display: none;
-}
-
-::view-transition-new(snow-layer) {
-  animation: none;
-}
-
-::view-transition-group(snow-layer) {
-  animation: none;
-  z-index: 25;
-}
-
-@media print {
-  .snow-layer,
-  .snow-piles {
-    display: none;
-  }
 }
 
 html[data-view-transition-navigated="true"]::view-transition-old(root),

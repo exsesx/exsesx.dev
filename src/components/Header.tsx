@@ -13,6 +13,7 @@ import { attachNavPill, type NavPillController } from "@/lib/nav-pill";
 import { shouldScrollToTopForNavClick } from "@/lib/nav-scroll";
 import { getPrimaryNavHref, isBlogPostPath, isProjectDetailPath, type PrimaryNavHref } from "@/lib/routes";
 import { SITE_PROFILE } from "@/lib/site-profile";
+import { useSnowActive } from "@/lib/use-snow-active";
 import { cn } from "@/lib/utils";
 import { useBlogFocus } from "./blog/BlogFocusProvider";
 import { GithubIcon } from "./icons/lucide-github";
@@ -45,6 +46,7 @@ function shouldPreviewNavChange(event: MouseEvent<HTMLAnchorElement> | PointerEv
 export default function Header() {
   const pathname = usePathname();
   const { isFocusMode, isPassiveHeaderHidden, revealHeader } = useBlogFocus();
+  const snowActive = useSnowActive();
   const activeNavHref = getPrimaryNavHref(pathname);
   const [visualActiveNavHref, setVisualActiveNavHref] = useState<PrimaryNavHref>(activeNavHref);
   const navFrameRef = useRef<HTMLDivElement | null>(null);
@@ -155,7 +157,7 @@ export default function Header() {
                 }}
               >
                 <span className="logo-tile site-nav-logo grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground">
-                  <LogoMark className="size-8" />
+                  <LogoMark className="size-8" snow={snowActive} />
                 </span>
                 <span className="site-nav-brand-copy min-w-0 flex-col leading-none">
                   <span className="text-sm font-black tracking-tight">Oleh Vanin</span>

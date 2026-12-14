@@ -30,7 +30,7 @@ async function freezeClockTo(page: Page, isoDate: string) {
 
 if (!("Bun" in globalThis)) {
   test.describe("seasonal December snow", () => {
-    test("mounts snow in December, respects edge inset, toggles cleanly, and persists across reload", async ({
+    test("mounts masked masthead flurry and V-notch logo crystal in December, toggles cleanly, and persists", async ({
       page,
     }) => {
       const consoleErrors: string[] = [];
@@ -46,30 +46,36 @@ if (!("Bun" in globalThis)) {
 
       await expect(page.locator("html")).toHaveAttribute("data-season", "winter");
 
-      const snowLayer = page.locator("canvas.snow-layer");
-      await expect(snowLayer).toBeVisible();
-      await expect(page.locator(".snow-piles")).toBeAttached();
+      // No fixed viewport snow overlay or pile container exists in Design D.
+      await expect(page.locator("canvas.snow-layer")).toHaveCount(0);
+      await expect(page.locator(".snow-piles")).toHaveCount(0);
 
-      // Verify Safari 26 4px edge-probe clearance (canvas inset 8px from every edge).
-      const insetCheck = await snowLayer.evaluate(canvas => {
-        const rect = canvas.getBoundingClientRect();
-        return {
-          top: rect.top,
-          left: rect.left,
-          rightGap: window.innerWidth - rect.right,
-          bottomGap: window.innerHeight - rect.bottom,
-          backingWidth: (canvas as HTMLCanvasElement).width,
-          backingHeight: (canvas as HTMLCanvasElement).height,
-        };
+      const mastheadSnow = page.locator('[data-masthead-snow="active"]');
+      const logoSnow = page.locator('[data-logo-snow="active"]');
+
+      await expect(mastheadSnow).toBeVisible();
+      await expect(mastheadSnow).toHaveAttribute("data-snow-masked", "true");
+      await expect(logoSnow).toBeVisible();
+
+      const maskImage = await mastheadSnow.evaluate(el => {
+        const style = getComputedStyle(el);
+        return style.maskImage || style.webkitMaskImage;
       });
+      expect(maskImage).toContain("data:image/png;base64,");
 
-      expect(insetCheck.top).toBeGreaterThanOrEqual(7.5);
-      expect(insetCheck.left).toBeGreaterThanOrEqual(7.5);
-      expect(insetCheck.rightGap).toBeGreaterThanOrEqual(7.5);
-      expect(insetCheck.bottomGap).toBeGreaterThanOrEqual(7.5);
-      await expect.poll(() => snowLayer.evaluate(canvas => (canvas as HTMLCanvasElement).width)).toBeGreaterThan(0);
+      // Flurry and logo crystal use finite animations (zero perpetual animations after settling).
+      const animationCounts = await page.evaluate(() => {
+        const snowAnims = document.getAnimations().filter(animation => {
+          const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+          return target instanceof Element && (target.closest(".masthead-snow") || target.closest(".logo-mark-snow"));
+        });
+        const infinite = snowAnims.filter(animation => animation.effect?.getTiming().iterations === Infinity).length;
+        return { total: snowAnims.length, infinite };
+      });
+      expect(animationCounts.total).toBeGreaterThan(0);
+      expect(animationCounts.infinite).toBe(0);
 
-      // Toggle theme light <-> dark while snow is active.
+      // Theme switching preserves both snow surfaces cleanly.
       const appearanceButton = page.getByRole("button", { name: /^Theme:/ });
       await appearanceButton.click();
       const snowItem = page.getByRole("menuitemcheckbox", { name: /Snow/ });
@@ -78,35 +84,44 @@ if (!("Bun" in globalThis)) {
 
       await page.getByRole("menuitemradio", { name: "Dark" }).click();
       await expect(page.locator("html")).toHaveClass(/dark/);
-      await expect(snowLayer).toBeVisible();
+      await expect(mastheadSnow).toBeVisible();
+      await expect(logoSnow).toBeVisible();
 
       await appearanceButton.click();
       await page.getByRole("menuitemradio", { name: "Light" }).click();
       await expect(page.locator("html")).toHaveClass(/light/);
-      await expect(snowLayer).toBeVisible();
+      await expect(mastheadSnow).toBeVisible();
+      await expect(logoSnow).toBeVisible();
 
-      // Turn Snow off and confirm immediate unmount + reload persistence.
+      // Turning Snow off unmounts both surfaces immediately and persists across reload.
       await appearanceButton.click();
       await snowItem.click();
       await expect(snowItem).toHaveAttribute("aria-checked", "false");
-      await expect(snowLayer).toHaveCount(0);
+      await expect(mastheadSnow).toHaveCount(0);
+      await expect(logoSnow).toHaveCount(0);
 
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-season", "winter");
-      await expect(snowLayer).toHaveCount(0);
+      await expect(mastheadSnow).toHaveCount(0);
+      await expect(logoSnow).toHaveCount(0);
 
-      // Turn Snow back on, then verify turning Motion off disables Snow and unmounts canvas.
+      // Re-enabling Snow remounts both surfaces and reapplies the avoidance mask.
       await appearanceButton.click();
       await page.getByRole("menuitemcheckbox", { name: /Snow/ }).click();
-      await expect(snowLayer).toBeVisible();
+      await expect(mastheadSnow).toBeVisible();
+      await expect(mastheadSnow).toHaveAttribute("data-snow-masked", "true");
+      await expect(logoSnow).toBeVisible();
 
+      // Turning Motion off disables Snow and unmounts both surfaces.
       const motionItem = page.getByRole("menuitemcheckbox", { name: /Motion/ });
       await motionItem.click();
-      await expect(snowLayer).toHaveCount(0);
+      await expect(mastheadSnow).toHaveCount(0);
+      await expect(logoSnow).toHaveCount(0);
       await expect(page.getByRole("menuitemcheckbox", { name: /Snow/ })).toBeDisabled();
 
       await motionItem.click();
-      await expect(snowLayer).toBeVisible();
+      await expect(mastheadSnow).toBeVisible();
+      await expect(logoSnow).toBeVisible();
       await expect(page.getByRole("menuitemcheckbox", { name: /Snow/ })).toBeEnabled();
 
       expect(consoleErrors).toEqual([]);
@@ -116,17 +131,21 @@ if (!("Bun" in globalThis)) {
       await freezeClockTo(page, "2026-12-14T12:00:00Z");
       await page.goto("/blog/en/codex-agents-v2");
 
-      const snowLayer = page.locator("canvas.snow-layer");
-      await expect(snowLayer).toBeVisible();
+      const mastheadSnow = page.locator('[data-masthead-snow="active"]');
+      const logoSnow = page.locator('[data-logo-snow="active"]');
+      await expect(mastheadSnow).toBeVisible();
+      await expect(logoSnow).toBeVisible();
       await expect(page.getByRole("button", { name: "Toggle keyboard shortcuts" })).toBeVisible();
 
       await page.keyboard.press("Control+.");
       await expect(page.locator('[data-blog-focus="true"]')).toBeVisible();
-      await expect(snowLayer).toHaveCount(0);
+      await expect(mastheadSnow).toHaveCount(0);
+      await expect(logoSnow).toHaveCount(0);
 
       await page.keyboard.press("Control+.");
       await expect(page.locator('[data-blog-focus="true"]')).toHaveCount(0);
-      await expect(snowLayer).toBeVisible();
+      await expect(mastheadSnow).toBeVisible();
+      await expect(logoSnow).toBeVisible();
     });
 
     test("does not mount snow or show the Snow menu item outside December", async ({ page }) => {
@@ -134,7 +153,8 @@ if (!("Bun" in globalThis)) {
       await page.goto("/");
 
       await expect(page.locator("html")).not.toHaveAttribute("data-season", "winter");
-      await expect(page.locator("canvas.snow-layer")).toHaveCount(0);
+      await expect(page.locator('[data-masthead-snow="active"]')).toHaveCount(0);
+      await expect(page.locator('[data-logo-snow="active"]')).toHaveCount(0);
 
       await page.getByRole("button", { name: /^Theme:/ }).click();
       await expect(page.getByRole("menuitemcheckbox", { name: /Motion/ })).toBeVisible();
@@ -147,7 +167,8 @@ if (!("Bun" in globalThis)) {
       await page.goto("/");
 
       await expect(page.locator("html")).toHaveAttribute("data-season", "winter");
-      await expect(page.locator("canvas.snow-layer")).toHaveCount(0);
+      await expect(page.locator('[data-masthead-snow="active"]')).toHaveCount(0);
+      await expect(page.locator('[data-logo-snow="active"]')).toHaveCount(0);
 
       await page.getByRole("button", { name: /^Theme:/ }).click();
       const snowItem = page.getByRole("menuitemcheckbox", { name: /Snow/ });

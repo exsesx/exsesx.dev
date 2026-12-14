@@ -9,7 +9,6 @@ import InteractionSounds from "./InteractionSounds";
 import KineticBackdrop from "./KineticBackdrop";
 import RouteDocument, { SkipToContentLink } from "./RouteDocument";
 import RouteMotionGuard from "./RouteMotionGuard";
-import SnowLayer from "./SnowLayer";
 import { TooltipProvider } from "./ui/tooltip";
 import VersionTag from "./VersionTag";
 
@@ -50,7 +49,6 @@ export default function AppDocument({ children, lang }: AppDocumentProps) {
           <Header />
           <HotkeysLoader />
           {children}
-          <SnowLayer />
           <VersionTag />
         </BlogFocusProvider>
       </TooltipProvider>

@@ -16,7 +16,9 @@ import {
 } from "@/lib/ascii-field";
 import { MOTION_DATASET_KEYS } from "@/lib/motion-contract";
 import { getMotionSnapshot, subscribeToMotion } from "@/lib/motion-preference";
+import { useSnowActive } from "@/lib/use-snow-active";
 import { cn } from "@/lib/utils";
+import MastheadSnow from "./MastheadSnow";
 
 /*
  * The homepage hero's instrument: a field of MonoLisa glyphs beside the copy,
@@ -199,7 +201,11 @@ type Palette = {
   easeOut: string;
 };
 
-type FieldController = { dispose: () => void; setRhythm: (rhythm: AsciiFieldRhythm) => void };
+type FieldController = {
+  dispose: () => void;
+  setRhythm: (rhythm: AsciiFieldRhythm) => void;
+  setSnowTarget: (target: HTMLDivElement | null) => void;
+};
 
 /*
  * Place inside the element marked [data-ascii-host]; the field reads the
@@ -217,8 +223,10 @@ export default function AsciiField({
   placement?: AsciiFieldPlacement;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const snowRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<FieldController | null>(null);
   const initial = useRef({ rhythm, placement });
+  const snowActive = useSnowActive();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -232,6 +240,7 @@ export default function AsciiField({
 
     const controller = startAsciiField(canvas, context, host, atlasContext, initial.current);
     controllerRef.current = controller;
+    controller.setSnowTarget(snowRef.current);
 
     return () => {
       controller.dispose();
@@ -243,9 +252,14 @@ export default function AsciiField({
     controllerRef.current?.setRhythm(rhythm);
   }, [rhythm]);
 
+  useEffect(() => {
+    controllerRef.current?.setSnowTarget(snowActive ? snowRef.current : null);
+  }, [snowActive]);
+
   return (
     <div aria-hidden="true" className={cn("pointer-events-none", className)}>
       <canvas ref={canvasRef} className="ascii-field block size-full" />
+      {snowActive ? <MastheadSnow ref={snowRef} /> : null}
     </div>
   );
 }
@@ -501,8 +515,67 @@ function startAsciiField(
      cell by cell. An anchored trace keeps its run from the pulse mark
      unmasked, so the line still leaves the mark at full strength. Rebuilt per
      measure, never per frame. */
+  let snowTarget: HTMLDivElement | null = null;
+  let lastSnowMaskInput: { boxes: CopyBox[]; region: FieldLayout["region"] } | null = null;
+  let lastSnowMaskImage: string | null = null;
+
+  function applyMaskStyles(element: HTMLElement, image: string) {
+    for (const prefix of ["", "-webkit-"]) {
+      element.style.setProperty(`${prefix}mask-image`, image);
+      element.style.setProperty(`${prefix}mask-size`, "100% 100%");
+      element.style.setProperty(`${prefix}mask-repeat`, "no-repeat");
+    }
+  }
+
+  // Builds the pre-keep copy-avoidance mask for the seasonal snow sibling so
+  // crystals never cross copy, controls, or the reopened ECG trace corridor.
+  function paintSnowMask(boxes: CopyBox[], region: FieldLayout["region"]) {
+    if (snowTarget === null || width === 0 || height === 0) {
+      return;
+    }
+
+    const cssWidth = width / dpr;
+    const cssHeight = height / dpr;
+    const maskCols = Math.ceil(cssWidth / MASK_CELL);
+    const maskRows = Math.ceil(cssHeight / MASK_CELL);
+    const feather = Math.min(MASK_FEATHER, cssHeight * 0.2);
+    const pixels = new ImageData(maskCols, maskRows);
+
+    for (let row = 0; row < maskRows; row++) {
+      const y = (row + 0.5) * MASK_CELL;
+      const vertical = smoothstep(0, cssHeight * 0.14, y) * smoothstep(0, cssHeight * 0.12, cssHeight - y);
+
+      for (let col = 0; col < maskCols; col++) {
+        const x = (col + 0.5) * MASK_CELL;
+        let distance = Number.POSITIVE_INFINITY;
+
+        for (const box of boxes) {
+          const boxDistance = Math.hypot(
+            Math.max(box.left - x, 0, x - box.right),
+            Math.max(box.top - y, 0, y - box.bottom),
+          );
+          distance = smoothMin(distance, boxDistance, MASK_ROUNDING);
+        }
+
+        const alpha =
+          smoothstep(AVOID_PADDING, AVOID_PADDING + feather, distance) * region(x / cssWidth, y / cssHeight);
+
+        pixels.data[(row * maskCols + col) * 4 + 3] = Math.round(alpha * vertical * 255);
+      }
+    }
+
+    maskCanvas.width = maskCols;
+    maskCanvas.height = maskRows;
+    maskContext.putImageData(pixels, 0, 0);
+
+    lastSnowMaskImage = `url(${maskCanvas.toDataURL()})`;
+    applyMaskStyles(snowTarget, lastSnowMaskImage);
+    snowTarget.dataset.snowMasked = "true";
+  }
+
   function paintMask(
     boxes: CopyBox[],
+    snowBoxes: CopyBox[],
     region: FieldLayout["region"],
     keep: { from: number; baseline: number; above: number; below: number } | null,
   ) {
@@ -547,13 +620,11 @@ function startAsciiField(
     maskCanvas.height = maskRows;
     maskContext.putImageData(pixels, 0, 0);
 
-    const image = `url(${maskCanvas.toDataURL()})`;
+    applyMaskStyles(canvas, `url(${maskCanvas.toDataURL()})`);
 
-    for (const prefix of ["", "-webkit-"]) {
-      canvas.style.setProperty(`${prefix}mask-image`, image);
-      canvas.style.setProperty(`${prefix}mask-size`, "100% 100%");
-      canvas.style.setProperty(`${prefix}mask-repeat`, "no-repeat");
-    }
+    lastSnowMaskInput = { boxes: snowBoxes, region };
+    lastSnowMaskImage = null;
+    paintSnowMask(snowBoxes, region);
   }
 
   /* Region, spotlight, clear zones, glyph timing and the trace, per cell. */
@@ -630,7 +701,7 @@ function startAsciiField(
       below: (traceAmplitude / dpr) * 0.19 + ROW_HEIGHT,
     };
 
-    paintMask(traceBoxes, layout.region, keep);
+    paintMask(traceBoxes, boxes, layout.region, keep);
   }
 
   /* On a phone the trace runs right under the headline's line above it. Its
@@ -1538,7 +1609,25 @@ function startAsciiField(
     window.removeEventListener("blur", handlePointerLeave);
   }
 
-  return { dispose, setRhythm };
+  function setSnowTarget(target: HTMLDivElement | null) {
+    snowTarget = target;
+
+    if (target === null) {
+      return;
+    }
+
+    if (lastSnowMaskImage !== null) {
+      applyMaskStyles(target, lastSnowMaskImage);
+      target.dataset.snowMasked = "true";
+      return;
+    }
+
+    if (lastSnowMaskInput !== null) {
+      paintSnowMask(lastSnowMaskInput.boxes, lastSnowMaskInput.region);
+    }
+  }
+
+  return { dispose, setRhythm, setSnowTarget };
 }
 
 const BOXED_ELEMENTS = "svg, img, video, canvas, button, input, select, textarea";
