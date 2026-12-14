@@ -28,9 +28,9 @@ describe("Blog production styles", () => {
 
     expect(css).toMatch(/\.blog-prose li > a:not\(\.source-link\) \{[^}]*text-decoration-line:\s*underline/s);
     expect(css).toMatch(/\.source-link-label \{[^}]*text-decoration-line:\s*underline/s);
-    expect(blogCss).toContain("a:not(.source-link) {\n  @variant interact");
-    expect(blogCss).toContain(".source-link {\n  @variant interact {\n    & .source-link-label");
-    expect(blogCss).toContain(".blog-back-link {\n  @variant interact");
+    expect(blogCss).toMatch(/a:not\(\.source-link\)\s*\{\s*@variant interact\b/);
+    expect(blogCss).toMatch(/\.source-link\s*\{\s*@variant interact\s*\{\s*&\s*\.source-link-label\b/);
+    expect(blogCss).toMatch(/\.blog-back-link\s*\{\s*@variant interact\b/);
   });
 
   test("keeps compact Blog controls smaller on precise pointers and touch-friendly elsewhere", async () => {

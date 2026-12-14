@@ -1126,6 +1126,81 @@ if (!("Bun" in globalThis)) {
       expect(popups).toBe(0);
       expect(page.url()).toBe(initialUrl);
     });
+
+    test("keeps both halves of the CV split button full-height and clickable near their edges", async ({ page }) => {
+      await page.goto("/");
+
+      const openCvLink = page.getByRole("link", { name: "Open CV" });
+      const actionsTrigger = page.getByRole("button", { name: "Show CV actions" });
+      await expect(openCvLink).toBeVisible();
+      await expect(actionsTrigger).toBeVisible();
+
+      // Wait for any hero entrance scale animation to finish before checking painted geometry.
+      await expect
+        .poll(async () => {
+          return openCvLink.evaluate(link => {
+            const wrapper = link.parentElement;
+            if (!wrapper) throw new Error("Missing CV wrapper");
+            const trigger = wrapper.querySelector('button[aria-label="Show CV actions"]');
+            if (!trigger) throw new Error("Missing CV trigger");
+
+            const wrapperStyle = getComputedStyle(wrapper);
+            const wrapperRect = wrapper.getBoundingClientRect();
+            const innerHeight =
+              wrapperRect.height -
+              Number.parseFloat(wrapperStyle.borderTopWidth) -
+              Number.parseFloat(wrapperStyle.borderBottomWidth);
+
+            return {
+              wrapperHeight: Math.round(wrapperRect.height * 10) / 10,
+              linkDelta: Math.abs(link.getBoundingClientRect().height - innerHeight),
+              triggerDelta: Math.abs(trigger.getBoundingClientRect().height - innerHeight),
+            };
+          });
+        })
+        .toEqual({
+          wrapperHeight: 48,
+          linkDelta: expect.any(Number),
+          triggerDelta: expect.any(Number),
+        });
+
+      const geometry = await openCvLink.evaluate(link => {
+        const wrapper = link.parentElement;
+        if (!wrapper) throw new Error("Missing CV wrapper");
+        const trigger = wrapper.querySelector('button[aria-label="Show CV actions"]');
+        if (!trigger) throw new Error("Missing CV trigger");
+
+        const wrapperStyle = getComputedStyle(wrapper);
+        const wrapperRect = wrapper.getBoundingClientRect();
+        const innerHeight =
+          wrapperRect.height -
+          Number.parseFloat(wrapperStyle.borderTopWidth) -
+          Number.parseFloat(wrapperStyle.borderBottomWidth);
+
+        return {
+          wrapperHeight: wrapperRect.height,
+          innerHeight,
+          linkHeight: link.getBoundingClientRect().height,
+          triggerHeight: trigger.getBoundingClientRect().height,
+        };
+      });
+
+      expect(geometry.wrapperHeight).toBeCloseTo(48, 0);
+      expect(geometry.linkHeight).toBeCloseTo(geometry.innerHeight, 0);
+      expect(geometry.triggerHeight).toBeCloseTo(geometry.innerHeight, 0);
+
+      // Verify clicks near the top and bottom edges of the trigger open and close the menu.
+      const box = await actionsTrigger.boundingBox();
+      if (!box) throw new Error("Missing CV trigger box");
+
+      await actionsTrigger.click({ position: { x: box.width / 2, y: 3 } });
+      await expect(page.getByRole("menu")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toBeHidden();
+
+      await actionsTrigger.click({ position: { x: box.width / 2, y: box.height - 3 } });
+      await expect(page.getByRole("menu")).toBeVisible();
+    });
   });
 }
 

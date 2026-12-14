@@ -3896,16 +3896,13 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   border-left: 1px solid color-mix(in oklab, var(--border) 76%, transparent);
 }
 
-@media (any-hover: hover) and (any-pointer: fine) {
-  .blog-code-action:hover,
-  .blog-mermaid-control:hover {
+.blog-code-action {
+  @variant interact {
     color: var(--foreground);
     background: color-mix(in oklab, var(--muted) 72%, transparent);
   }
 }
 
-.blog-code-action:active,
-.blog-code-action:focus-visible,
 .blog-code-action[data-copy-state="copied"] {
   color: var(--foreground);
   background: color-mix(in oklab, var(--muted) 72%, transparent);
@@ -4238,10 +4235,11 @@ code[data-theme] span {
   border-left: 1px solid color-mix(in oklab, var(--border) 76%, transparent);
 }
 
-.blog-mermaid-control:active,
-.blog-mermaid-control:focus-visible {
-  color: var(--foreground);
-  background: color-mix(in oklab, var(--muted) 72%, transparent);
+.blog-mermaid-control {
+  @variant interact {
+    color: var(--foreground);
+    background: color-mix(in oklab, var(--muted) 72%, transparent);
+  }
 }
 
 .blog-mermaid-control:disabled {
