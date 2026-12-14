@@ -13,14 +13,7 @@ const prideStripeBands = [
   { id: "violet", color: "#8E44FF" },
 ] as const;
 
-// Six-arm crystal centered in the inner V notch at (256, 152), radius 36.
-const notchCrystalPaths = ["M256 116V188", "M224.8 134L287.2 170", "M287.2 134L224.8 170"] as const;
-
-type LogoMarkProps = SVGProps<SVGSVGElement> & {
-  snow?: boolean;
-};
-
-export default function LogoMark({ className, snow = false, ...props }: LogoMarkProps) {
+export default function LogoMark({ className, ...props }: SVGProps<SVGSVGElement>) {
   const clipPathId = `${useId().replace(/:/g, "")}-logo-pride-clip`;
 
   return (
@@ -54,23 +47,6 @@ export default function LogoMark({ className, snow = false, ...props }: LogoMark
           )}
         </g>
       </g>
-      {snow ? (
-        <g className="logo-mark-snow" data-logo-snow="active">
-          <g className="logo-snow-settle">
-            {notchCrystalPaths.map(d => (
-              <path
-                key={d}
-                d={d}
-                stroke="var(--logo-foreground, currentColor)"
-                strokeWidth="20"
-                strokeLinecap="round"
-              />
-            ))}
-          </g>
-          <circle className="logo-snow-grain-a" cx="128" cy="236" r="13" fill="var(--logo-foreground, currentColor)" />
-          <circle className="logo-snow-grain-b" cx="384" cy="212" r="11" fill="var(--logo-foreground, currentColor)" />
-        </g>
-      ) : null}
     </svg>
   );
 }

@@ -20,7 +20,6 @@ import LogoMark from "./LogoMark";
 import NavBackButton from "./NavBackButton";
 import ThemeSwitcher from "./ThemeSwitcher";
 import { buttonVariants } from "./ui/button-variants";
-import { useSnowActive } from "./useSnowActive";
 
 const navigation: Array<{ href: PrimaryNavHref; label: string; icon: typeof Home }> = [
   { href: "/", label: "Home", icon: Home },
@@ -46,7 +45,6 @@ function shouldPreviewNavChange(event: MouseEvent<HTMLAnchorElement> | PointerEv
 export default function Header() {
   const pathname = usePathname();
   const { isFocusMode, isPassiveHeaderHidden, revealHeader } = useBlogFocus();
-  const snowActive = useSnowActive();
   const activeNavHref = getPrimaryNavHref(pathname);
   const [visualActiveNavHref, setVisualActiveNavHref] = useState<PrimaryNavHref>(activeNavHref);
   const navFrameRef = useRef<HTMLDivElement | null>(null);
@@ -157,7 +155,7 @@ export default function Header() {
                 }}
               >
                 <span className="logo-tile site-nav-logo grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-primary-foreground">
-                  <LogoMark className="size-8" snow={snowActive} />
+                  <LogoMark className="size-8" />
                 </span>
                 <span className="site-nav-brand-copy min-w-0 flex-col leading-none">
                   <span className="text-sm font-black tracking-tight">Oleh Vanin</span>

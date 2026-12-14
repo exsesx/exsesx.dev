@@ -663,137 +663,6 @@ html[data-season="pride"] .logo-mark-pride {
   }
 }
 
-/*
- * December snow: two scales, one motif. Crisp six-arm crystals fall through
- * AsciiField's masked masthead space and rest within 4.5s, while one matching
- * crystal descends into the V notch of the nav logo and rests until Snow is
- * switched off. Pure CSS transforms and opacity — zero rAF callbacks.
- */
-.masthead-snow {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  color: color-mix(in oklab, var(--foreground) 58%, var(--accent) 18%);
-  opacity: 0;
-  transition: opacity 240ms var(--ease-out);
-}
-
-.masthead-snow[data-snow-masked="true"] {
-  opacity: 1;
-}
-
-.dark .masthead-snow {
-  color: color-mix(in oklab, var(--foreground) 76%, var(--accent) 12%);
-}
-
-.masthead-snow-flake {
-  position: absolute;
-  animation-name: masthead-snow-fall;
-  animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  animation-fill-mode: both;
-}
-
-@keyframes masthead-snow-fall {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -14px, 0) rotate(0deg);
-  }
-
-  18% {
-    opacity: var(--snow-opacity, 0.65);
-  }
-
-  78% {
-    opacity: var(--snow-opacity, 0.65);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--snow-drift-x, 12px), var(--snow-fall-y, 72px), 0) rotate(var(--snow-rotate, 28deg));
-  }
-}
-
-.logo-snow-settle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: logo-snow-settle 1.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.logo-snow-grain-a {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: logo-snow-grain-a 2.1s ease-out both;
-}
-
-.logo-snow-grain-b {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: logo-snow-grain-b 2.4s ease-out 120ms both;
-}
-
-@keyframes logo-snow-settle {
-  0% {
-    opacity: 0;
-    transform: translate(-18px, -190px) rotate(-36deg);
-  }
-
-  22% {
-    opacity: 0.96;
-  }
-
-  100% {
-    opacity: 0.96;
-    transform: translate(0, 0) rotate(0deg);
-  }
-}
-
-@keyframes logo-snow-grain-a {
-  0% {
-    opacity: 0;
-    transform: translate(-16px, -210px);
-  }
-
-  25% {
-    opacity: 0.72;
-  }
-
-  100% {
-    opacity: 0;
-    transform: translate(18px, 190px);
-  }
-}
-
-@keyframes logo-snow-grain-b {
-  0% {
-    opacity: 0;
-    transform: translate(14px, -200px);
-  }
-
-  25% {
-    opacity: 0.68;
-  }
-
-  100% {
-    opacity: 0;
-    transform: translate(-16px, 210px);
-  }
-}
-
-@variant reduced-motion {
-  .masthead-snow,
-  .logo-mark-snow {
-    display: none;
-  }
-}
-
-@media print {
-  .masthead-snow,
-  .logo-mark-snow {
-    display: none;
-  }
-}
-
 /* Forced colours drop the tile's fill but not the mark's, which left the V
    near-black on a black system canvas. The mark takes the link colour and the
    tile keeps its round edge as a system-colour ring. */
@@ -1986,6 +1855,134 @@ html:active-view-transition .site-header-fade {
 
 ::view-transition-group(persistent-nav-fade) {
   z-index: 29;
+}
+
+/*
+ * December snow (SnowLayer). Pure CSS compositor layer (zero rAF, zero canvas),
+ * above content and below the fixed header (z-50), popups (z-50), floating blog
+ * controls (z-70+), and dialogs/drawers (z-90). Inset 8px from every edge so it
+ * stays clear of Safari 26's 4px fixed-edge toolbar tint probe.
+ */
+.snow-layer {
+  --snow-edge-gap: 8px;
+  --snow-fall-distance: calc(100vh + 32px);
+  position: fixed;
+  inset: var(--snow-edge-gap);
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+  color: color-mix(in oklab, var(--foreground) 44%, var(--accent) 26%);
+  animation: snow-layer-fade-in 480ms var(--ease-out) both;
+}
+
+@supports (height: 100lvh) {
+  .snow-layer {
+    /* Large viewport height stays stable as iOS toolbars collapse/expand during scroll. */
+    --snow-fall-distance: calc(100lvh + 32px);
+  }
+}
+
+.dark .snow-layer {
+  color: color-mix(in oklab, var(--foreground) 86%, var(--accent) 10%);
+}
+
+/* Softer still over long-form blog articles so body prose remains effortless to read. */
+[data-blog-article="true"] .snow-layer {
+  opacity: 0.78;
+}
+
+.snow-flake {
+  position: absolute;
+  top: -18px;
+  animation: snow-fall var(--snow-fall-duration, 16s) linear var(--snow-fall-delay, 0s) infinite;
+}
+
+.snow-flake-body {
+  display: block;
+  animation: snow-sway var(--snow-sway-duration, 4.3s) ease-in-out var(--snow-sway-delay, 0s) infinite alternate;
+}
+
+.snow-flake-dot {
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+.snow-layer[data-snow-paused="true"] .snow-flake,
+.snow-layer[data-snow-paused="true"] .snow-flake-body {
+  animation-play-state: paused;
+}
+
+@media (max-width: 639px) {
+  .snow-flake--desktop {
+    display: none;
+  }
+}
+
+@keyframes snow-layer-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes snow-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+
+  7% {
+    opacity: var(--snow-opacity, 0.5);
+  }
+
+  91% {
+    opacity: var(--snow-opacity, 0.5);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(0, var(--snow-fall-distance), 0);
+  }
+}
+
+@keyframes snow-sway {
+  from {
+    transform: translate3d(calc(var(--snow-sway-x, 18px) * -0.5), 0, 0) rotate(calc(var(--snow-rotate, 24deg) * -1));
+  }
+
+  to {
+    transform: translate3d(calc(var(--snow-sway-x, 18px) * 0.5), 0, 0) rotate(var(--snow-rotate, 24deg));
+  }
+}
+
+/* Keep snow falling seamlessly across route transitions above the morph (20)
+   and below the persistent header (29, 30). */
+html:active-view-transition .snow-layer {
+  view-transition-name: snow-layer;
+}
+
+::view-transition-old(snow-layer) {
+  display: none;
+}
+
+::view-transition-new(snow-layer) {
+  animation: none;
+}
+
+::view-transition-group(snow-layer) {
+  animation: none;
+  z-index: 25;
+}
+
+@variant reduced-motion {
+  .snow-layer {
+    display: none;
+  }
+}
+
+@media print {
+  .snow-layer {
+    display: none;
+  }
 }
 
 html[data-view-transition-navigated="true"]::view-transition-old(root),

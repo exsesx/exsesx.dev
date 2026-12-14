@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   ASCII_GLYPHS,
   DENSITY_RAMP,
@@ -16,10 +16,7 @@ import {
 } from "@/lib/ascii-field";
 import { MOTION_DATASET_KEYS } from "@/lib/motion-contract";
 import { getMotionSnapshot, subscribeToMotion } from "@/lib/motion-preference";
-import { MAX_FLURRY_MS } from "@/lib/snow-crystals";
 import { cn } from "@/lib/utils";
-import MastheadSnow from "./MastheadSnow";
-import { useSnowActive } from "./useSnowActive";
 
 /*
  * The homepage hero's instrument: a field of MonoLisa glyphs beside the copy,
@@ -55,7 +52,6 @@ const MAX_DPR = 2;
 const MAX_PIXELS = 8_000_000;
 const WIDE_MIN_WIDTH = 1024;
 const AVOID_PADDING = 24;
-const TRACE_AVOID_PADDING = 12;
 const MASK_CELL = 8;
 const MASK_FEATHER = 64;
 const MASK_ROUNDING = 48;
@@ -203,11 +199,7 @@ type Palette = {
   easeOut: string;
 };
 
-type FieldController = {
-  dispose: () => void;
-  setRhythm: (rhythm: AsciiFieldRhythm) => void;
-  setSnowTarget: (target: HTMLDivElement | null) => void;
-};
+type FieldController = { dispose: () => void; setRhythm: (rhythm: AsciiFieldRhythm) => void };
 
 /*
  * Place inside the element marked [data-ascii-host]; the field reads the
@@ -225,12 +217,8 @@ export default function AsciiField({
   placement?: AsciiFieldPlacement;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const snowRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<FieldController | null>(null);
   const initial = useRef({ rhythm, placement });
-  const snowActive = useSnowActive();
-  const [flurrySettled, setFlurrySettled] = useState(false);
-  const showMastheadSnow = snowActive && !flurrySettled;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -244,7 +232,6 @@ export default function AsciiField({
 
     const controller = startAsciiField(canvas, context, host, atlasContext, initial.current);
     controllerRef.current = controller;
-    controller.setSnowTarget(snowRef.current);
 
     return () => {
       controller.dispose();
@@ -256,31 +243,9 @@ export default function AsciiField({
     controllerRef.current?.setRhythm(rhythm);
   }, [rhythm]);
 
-  useEffect(() => {
-    if (!snowActive) {
-      setFlurrySettled(false);
-      return;
-    }
-
-    setFlurrySettled(false);
-
-    const timer = window.setTimeout(() => {
-      setFlurrySettled(true);
-    }, MAX_FLURRY_MS + 150);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [snowActive]);
-
-  useEffect(() => {
-    controllerRef.current?.setSnowTarget(showMastheadSnow ? snowRef.current : null);
-  }, [showMastheadSnow]);
-
   return (
     <div aria-hidden="true" className={cn("pointer-events-none", className)}>
       <canvas ref={canvasRef} className="ascii-field block size-full" />
-      {showMastheadSnow ? <MastheadSnow ref={snowRef} /> : null}
     </div>
   );
 }
@@ -536,75 +501,10 @@ function startAsciiField(
      cell by cell. An anchored trace keeps its run from the pulse mark
      unmasked, so the line still leaves the mark at full strength. Rebuilt per
      measure, never per frame. */
-  let snowTarget: HTMLDivElement | null = null;
-  let lastSnowMaskInput: { boxes: CopyBox[]; traceAvoidBoxes: CopyBox[]; region: FieldLayout["region"] } | null = null;
-  let lastSnowMaskImage: string | null = null;
-
-  function applyMaskStyles(element: HTMLElement, image: string) {
-    for (const prefix of ["", "-webkit-"]) {
-      element.style.setProperty(`${prefix}mask-image`, image);
-      element.style.setProperty(`${prefix}mask-size`, "100% 100%");
-      element.style.setProperty(`${prefix}mask-repeat`, "no-repeat");
-    }
-  }
-
-  function mergeTraceAvoidBoxes(): CopyBox[] {
-    if (traceCells.length === 0 || cols === 0) {
-      return [];
-    }
-
-    const rowSpans = new Map<number, Array<{ startCol: number; endCol: number }>>();
-
-    for (let index = 0; index < traceCells.length; index++) {
-      const cell = traceCells[index];
-      const row = Math.floor(cell / cols);
-      const col = cell % cols;
-      const spans = rowSpans.get(row);
-
-      if (!spans) {
-        rowSpans.set(row, [{ startCol: col, endCol: col }]);
-        continue;
-      }
-
-      const last = spans[spans.length - 1];
-
-      if (col === last.endCol + 1) {
-        last.endCol = col;
-      } else {
-        spans.push({ startCol: col, endCol: col });
-      }
-    }
-
-    const merged: CopyBox[] = [];
-    const cssCellWidth = cellWidth / dpr;
-    const cssCellHeight = cellHeight / dpr;
-    const cssOffsetX = offsetX / dpr;
-    const cssOffsetY = offsetY / dpr;
-
-    for (const [row, spans] of rowSpans) {
-      const top = cssOffsetY + row * cssCellHeight;
-      const bottom = top + cssCellHeight;
-
-      for (const span of spans) {
-        merged.push({
-          left: cssOffsetX + span.startCol * cssCellWidth,
-          right: cssOffsetX + (span.endCol + 1) * cssCellWidth,
-          top,
-          bottom,
-        });
-      }
-    }
-
-    return merged;
-  }
-
-  function rasterizeMask(
+  function paintMask(
     boxes: CopyBox[],
     region: FieldLayout["region"],
-    options: {
-      keep?: { from: number; baseline: number; above: number; below: number } | null;
-      traceAvoidBoxes?: CopyBox[];
-    },
+    keep: { from: number; baseline: number; above: number; below: number } | null,
   ) {
     const cssWidth = width / dpr;
     const cssHeight = height / dpr;
@@ -612,10 +512,7 @@ function startAsciiField(
     const maskRows = Math.ceil(cssHeight / MASK_CELL);
     // A short band (the blog header on phones) would vanish into a full-width feather.
     const feather = Math.min(MASK_FEATHER, cssHeight * 0.2);
-    const traceFeather = Math.min(20, feather);
     const pixels = new ImageData(maskCols, maskRows);
-    const keep = options.keep ?? null;
-    const traceAvoidBoxes = options.traceAvoidBoxes ?? [];
 
     for (let row = 0; row < maskRows; row++) {
       const y = (row + 0.5) * MASK_CELL;
@@ -635,20 +532,6 @@ function startAsciiField(
 
         let alpha = smoothstep(AVOID_PADDING, AVOID_PADDING + feather, distance) * region(x / cssWidth, y / cssHeight);
 
-        if (traceAvoidBoxes.length > 0 && alpha > 0) {
-          let traceDistance = Number.POSITIVE_INFINITY;
-
-          for (const box of traceAvoidBoxes) {
-            const boxDistance = Math.hypot(
-              Math.max(box.left - x, 0, x - box.right),
-              Math.max(box.top - y, 0, y - box.bottom),
-            );
-            traceDistance = Math.min(traceDistance, boxDistance);
-          }
-
-          alpha *= smoothstep(TRACE_AVOID_PADDING, TRACE_AVOID_PADDING + traceFeather, traceDistance);
-        }
-
         if (keep) {
           // The beat rises well above the baseline and dips only a little below it.
           const reach = y < keep.baseline ? keep.above : keep.below;
@@ -664,33 +547,13 @@ function startAsciiField(
     maskCanvas.height = maskRows;
     maskContext.putImageData(pixels, 0, 0);
 
-    return `url(${maskCanvas.toDataURL()})`;
-  }
+    const image = `url(${maskCanvas.toDataURL()})`;
 
-  // Excludes copy, controls, and the measured ECG trace cells from the snow
-  // sibling so flakes only appear in genuinely clear masthead space.
-  function paintSnowMask(boxes: CopyBox[], traceAvoidBoxes: CopyBox[], region: FieldLayout["region"]) {
-    if (snowTarget === null || width === 0 || height === 0) {
-      return;
+    for (const prefix of ["", "-webkit-"]) {
+      canvas.style.setProperty(`${prefix}mask-image`, image);
+      canvas.style.setProperty(`${prefix}mask-size`, "100% 100%");
+      canvas.style.setProperty(`${prefix}mask-repeat`, "no-repeat");
     }
-
-    lastSnowMaskImage = rasterizeMask(boxes, region, { traceAvoidBoxes });
-    applyMaskStyles(snowTarget, lastSnowMaskImage);
-    snowTarget.dataset.snowMasked = "true";
-  }
-
-  function paintMask(
-    boxes: CopyBox[],
-    snowBoxes: CopyBox[],
-    region: FieldLayout["region"],
-    keep: { from: number; baseline: number; above: number; below: number } | null,
-  ) {
-    applyMaskStyles(canvas, rasterizeMask(boxes, region, { keep }));
-
-    const traceAvoidBoxes = mergeTraceAvoidBoxes();
-    lastSnowMaskInput = { boxes: snowBoxes, traceAvoidBoxes, region };
-    lastSnowMaskImage = null;
-    paintSnowMask(snowBoxes, traceAvoidBoxes, region);
   }
 
   /* Region, spotlight, clear zones, glyph timing and the trace, per cell. */
@@ -767,7 +630,7 @@ function startAsciiField(
       below: (traceAmplitude / dpr) * 0.19 + ROW_HEIGHT,
     };
 
-    paintMask(traceBoxes, boxes, layout.region, keep);
+    paintMask(traceBoxes, layout.region, keep);
   }
 
   /* On a phone the trace runs right under the headline's line above it. Its
@@ -1675,25 +1538,7 @@ function startAsciiField(
     window.removeEventListener("blur", handlePointerLeave);
   }
 
-  function setSnowTarget(target: HTMLDivElement | null) {
-    snowTarget = target;
-
-    if (target === null) {
-      return;
-    }
-
-    if (lastSnowMaskImage !== null) {
-      applyMaskStyles(target, lastSnowMaskImage);
-      target.dataset.snowMasked = "true";
-      return;
-    }
-
-    if (lastSnowMaskInput !== null) {
-      paintSnowMask(lastSnowMaskInput.boxes, lastSnowMaskInput.traceAvoidBoxes, lastSnowMaskInput.region);
-    }
-  }
-
-  return { dispose, setRhythm, setSnowTarget };
+  return { dispose, setRhythm };
 }
 
 const BOXED_ELEMENTS = "svg, img, video, canvas, button, input, select, textarea";

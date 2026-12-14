@@ -1,32 +1,43 @@
 import { describe, expect, test } from "bun:test";
-import { MASTHEAD_FLAKES, MAX_FLURRY_MS, SNOW_CRYSTAL_PATHS } from "./snow-crystals";
+import { SNOW_CRYSTAL_PATHS, SNOW_FLAKES } from "./snow-crystals";
 
-describe("masthead snow crystals", () => {
-  test("defines deterministic six-arm crystal geometry and finite flurry bounds", () => {
+function gcd(a: number, b: number): number {
+  let x = Math.abs(Math.round(a));
+  let y = Math.abs(Math.round(b));
+
+  while (y !== 0) {
+    const next = x % y;
+    x = y;
+    y = next;
+  }
+
+  return x;
+}
+
+describe("snow crystals", () => {
+  test("defines crisp six-arm crystal geometry and depth-stratified non-syncing flakes", () => {
     expect(SNOW_CRYSTAL_PATHS.length).toBeGreaterThanOrEqual(3);
-    expect(MASTHEAD_FLAKES.length).toBeGreaterThanOrEqual(6);
-    expect(MASTHEAD_FLAKES.length).toBeLessThanOrEqual(18);
+    expect(SNOW_FLAKES.length).toBeGreaterThanOrEqual(20);
 
-    const ids = new Set(MASTHEAD_FLAKES.map(flake => flake.id));
-    expect(ids.size).toBe(MASTHEAD_FLAKES.length);
+    const mobileFlakes = SNOW_FLAKES.filter(flake => !flake.desktopOnly);
+    expect(mobileFlakes.length).toBeGreaterThanOrEqual(12);
+    expect(mobileFlakes.length).toBeLessThanOrEqual(20);
 
-    let inFlightAtStart = 0;
+    const ids = new Set(SNOW_FLAKES.map(flake => flake.id));
+    expect(ids.size).toBe(SNOW_FLAKES.length);
 
-    for (const flake of MASTHEAD_FLAKES) {
-      expect(flake.xPct).toBeGreaterThan(0);
-      expect(flake.xPct).toBeLessThan(100);
-      expect(flake.yPct).toBeGreaterThan(0);
-      expect(flake.yPct).toBeLessThan(80);
-      expect(flake.durationMs).toBeGreaterThan(0);
-      expect(flake.durationMs + flake.delayMs).toBeLessThanOrEqual(MAX_FLURRY_MS);
+    for (const flake of SNOW_FLAKES) {
+      expect(flake.xPct).toBeGreaterThanOrEqual(3);
+      expect(flake.xPct).toBeLessThanOrEqual(97);
+      expect(flake.size).toBeGreaterThan(0);
+      expect(flake.fallMs).toBeGreaterThanOrEqual(9000);
+      expect(flake.fallDelayMs).toBeLessThan(0);
+      expect(Math.abs(flake.fallDelayMs)).toBeLessThan(flake.fallMs);
+      expect(flake.swayMs).toBeGreaterThanOrEqual(3000);
       expect(flake.opacity).toBeGreaterThan(0);
-      expect(flake.opacity).toBeLessThanOrEqual(1);
-
-      if (flake.delayMs < 0) {
-        inFlightAtStart += 1;
-      }
+      expect(flake.opacity).toBeLessThanOrEqual(0.8);
+      // Avoid 1:1 or simple integer sync between fall and sway periods (in 100ms units).
+      expect(gcd(flake.fallMs / 100, flake.swayMs / 100)).toBe(1);
     }
-
-    expect(inFlightAtStart).toBeGreaterThanOrEqual(3);
   });
 });
