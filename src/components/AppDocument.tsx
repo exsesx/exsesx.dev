@@ -4,7 +4,6 @@ import { preloadDocumentFonts } from "@/lib/document-fonts";
 import { BlogFocusProvider } from "./blog/BlogFocusProvider";
 import ConsoleSignature from "./ConsoleSignature";
 import Header from "./Header";
-import HotkeysLoader from "./HotkeysLoader";
 import InteractionSounds from "./InteractionSounds";
 import KineticBackdrop from "./KineticBackdrop";
 import RouteDocument, { SkipToContentLink } from "./RouteDocument";
@@ -48,7 +47,6 @@ export default function AppDocument({ children, lang }: AppDocumentProps) {
         <BlogFocusProvider>
           <KineticBackdrop />
           <Header />
-          <HotkeysLoader />
           {children}
           <SnowLayer />
           <VersionTag />

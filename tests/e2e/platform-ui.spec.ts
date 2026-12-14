@@ -951,6 +951,37 @@ if (!("Bun" in globalThis)) {
       await expect(trigger).toBeFocused();
     });
 
+    test("keyboard recovery clears the 404 actions in short landscape", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 568, height: 320 });
+      await page.goto("/missing-page");
+      await page.getByRole("link", { name: "See the work" }).focus();
+      await page.keyboard.press("Tab");
+
+      const restart = page.getByRole("button", { name: "Restart the pulse" });
+      await expect(restart).toBeFocused();
+      const actions = await page.locator(".not-found-actions").boundingBox();
+      const recovery = await restart.boundingBox();
+
+      expect((actions?.y ?? 0) + (actions?.height ?? 0)).toBeLessThan(recovery?.y ?? 0);
+    });
+
+    test("project details and external links have separate hit areas", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/projects");
+      const rows = page.getByRole("list", { name: "Projects" }).locator(":scope > li:has(a[target='_blank'])");
+      await expect(rows.first()).toBeVisible();
+
+      for (const row of await rows.all()) {
+        const details = await row.getByRole("link", { name: /^View details for/ }).boundingBox();
+        const external = await row.locator("a[target='_blank']").boundingBox();
+
+        expect(details).not.toBeNull();
+        expect(external).not.toBeNull();
+        expect((details?.y ?? 0) + (details?.height ?? 0)).toBeLessThanOrEqual(external?.y ?? 0);
+      }
+    });
+
     test("project motion video starts from a poster and exposes playback control", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/project/this-is-language");

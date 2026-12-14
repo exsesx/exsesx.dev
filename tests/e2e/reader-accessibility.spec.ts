@@ -171,15 +171,21 @@ if (!("Bun" in globalThis)) {
 
       async function openHelp() {
         // The shortcut handler loads lazily after a fresh navigation.
-        await expect(async () => {
-          await page.keyboard.press("Control+/");
-          await expect(dialog).toBeVisible({ timeout: 1000 });
-        }).toPass();
+        await expect(page.locator(".site-nav-active-pill")).toHaveAttribute("data-driven", "");
+        await page.keyboard.press("Control+/");
+        await expect(dialog).toBeVisible();
       }
 
       await openHelp();
       await expect(characterShortcuts).toBeChecked();
+      const panelBounds = await dialog.boundingBox();
+      const firstRow = dialog.getByText("Home", { exact: true });
+      const rowBounds = await firstRow.boundingBox();
+
       await characterShortcuts.uncheck();
+      await expect(characterShortcuts).not.toBeChecked();
+      expect(await dialog.boundingBox()).toEqual(panelBounds);
+      expect(await firstRow.boundingBox()).toEqual(rowBounds);
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       await page.reload();
