@@ -8,7 +8,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/0-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -17,7 +17,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/1-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -26,7 +26,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/2-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -35,7 +35,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/3-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -44,7 +44,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/4-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -53,7 +53,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/5-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -62,7 +62,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/6-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -71,7 +71,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/7-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -80,7 +80,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/8-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -89,7 +89,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/9-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -98,7 +98,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/10-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -107,7 +107,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/11-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -116,7 +116,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/12-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -125,7 +125,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/13-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -134,7 +134,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/14-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -143,7 +143,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/15-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -152,7 +152,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/16-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -161,7 +161,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/17-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -170,7 +170,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/18-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -179,7 +179,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/19-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -188,7 +188,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/20-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -197,7 +197,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/21-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -206,7 +206,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/22-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -215,7 +215,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/23-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -224,7 +224,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/24-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -233,7 +233,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/25-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -242,7 +242,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/26-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -251,7 +251,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/27-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -260,7 +260,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/28-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -269,7 +269,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/29-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -278,7 +278,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/30-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -287,7 +287,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/31-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -296,7 +296,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/32-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -305,7 +305,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/33-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -314,7 +314,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/34-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -323,7 +323,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/35-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -332,7 +332,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/36-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -341,7 +341,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/37-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -350,7 +350,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/38-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -359,7 +359,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/39-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -368,7 +368,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/40-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -377,7 +377,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/41-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -386,7 +386,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/42-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -395,7 +395,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/43-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -404,7 +404,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/44-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -413,7 +413,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/45-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -422,7 +422,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/46-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -431,7 +431,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/47-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -440,7 +440,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/48-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -449,7 +449,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/49-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -458,7 +458,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/50-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -467,7 +467,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/51-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -476,7 +476,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/52-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -485,7 +485,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/53-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -494,7 +494,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/54-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -503,7 +503,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/55-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -512,7 +512,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/56-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -521,7 +521,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/57-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -530,7 +530,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/58-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -539,7 +539,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/59-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -548,7 +548,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/60-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -557,7 +557,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/61-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -566,7 +566,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/62-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -575,7 +575,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/63-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -584,7 +584,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/64-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -593,7 +593,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/65-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -602,7 +602,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/66-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -611,7 +611,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/67-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
@@ -620,7 +620,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/68-MonoLisaText-normal.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: normal;
@@ -629,7 +629,7 @@
 
 @font-face {
   src: url(/fonts/monolisa-text/woff2/69-MonoLisaText-italic.woff2) format("woff2");
-  font-display: swap;
+  font-display: optional;
   font-family: MonoLisaText;
   font-weight: 1 900;
   font-style: italic;
