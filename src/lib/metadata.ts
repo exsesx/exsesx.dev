@@ -2,14 +2,16 @@ import type { Metadata, Viewport } from "next";
 import type { BlogPostEntry } from "@/content/blog/types";
 import { type BlogLocale, getBlogIndexPath, getBlogPostPath } from "./blog";
 import { SITE_PROFILE } from "./site-profile";
+import { socialVideoPath } from "./social-video";
 
 export const siteUrl = SITE_PROFILE.url;
 export const siteName = SITE_PROFILE.domain;
 
 const socialPreviewPath = "/images/social-preview.png";
 // Bump to force social platforms (Telegram, X, LinkedIn, Slack) to re-scrape
-// cached previews — they cache og:image by URL.
+// cached previews — they cache og:image and og:video by URL.
 const socialImageVersion = "9";
+const socialVideoVersion = "1";
 const previewDeploymentUrl = process.env.VERCEL_BRANCH_URL ?? process.env.VERCEL_URL;
 const socialImageOrigin =
   process.env.VERCEL_ENV === "preview" && previewDeploymentUrl ? `https://${previewDeploymentUrl}` : siteUrl;
@@ -76,7 +78,7 @@ export function createBlogIndexMetadata(locale: BlogLocale, publishedLocales: re
       siteName,
       title,
       description,
-      images: [blogSocialImage],
+      ...socialMedia(blogSocialImage),
     },
     twitter: {
       card: "summary_large_image",
@@ -127,7 +129,7 @@ export function createBlogArticleMetadata(article: BlogPostEntry, availableLocal
       modifiedTime: article.updatedAt,
       authors: [siteUrl],
       tags: [...article.tags],
-      images: [image],
+      ...socialMedia(image),
     },
     twitter: {
       card: "summary_large_image",
@@ -170,7 +172,7 @@ export const rootMetadata: Metadata = {
     siteName,
     title: `${SITE_PROFILE.name} - ${SITE_PROFILE.role}`,
     description: SITE_PROFILE.description,
-    images: [defaultSocialImage],
+    ...socialMedia(defaultSocialImage),
   },
   twitter: {
     card: "summary_large_image",
@@ -225,6 +227,25 @@ type SocialImage = {
   type?: string;
 };
 
+function socialMedia(image: SocialImage) {
+  const images = [image];
+  const url = new URL(image.url, socialImageOrigin);
+  const isCard = url.pathname === socialPreviewPath || url.pathname.startsWith("/images/og/");
+
+  if (url.origin !== socialImageOrigin || !isCard || !url.pathname.endsWith(".png")) {
+    return { images };
+  }
+
+  url.pathname = socialVideoPath(url.pathname);
+  url.searchParams.set("v", socialVideoVersion);
+  const video = url.href;
+
+  return {
+    images,
+    videos: [{ url: video, secureUrl: video, type: "video/mp4", width: image.width, height: image.height }],
+  };
+}
+
 function getCanonicalUrl(path = "/") {
   return path === "/" ? siteUrl : `${siteUrl}${path}`;
 }
@@ -256,7 +277,7 @@ export function createPageMetadata({
       siteName,
       title: brandedTitle,
       description,
-      images: [image],
+      ...socialMedia(image),
     },
     twitter: {
       card: "summary_large_image",

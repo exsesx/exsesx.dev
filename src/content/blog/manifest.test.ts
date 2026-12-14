@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import path from "node:path";
+import { socialVideoPath } from "@/lib/social-video";
 import {
   analyzeBlogPost,
   blogManifest,
@@ -245,12 +246,16 @@ describe("Blog manifest", () => {
     expect(getPublishedBlogLocales("codex-agents-v2")).toEqual(["en", "uk"]);
   });
 
-  test("ships deterministic social images for the Blog index and every published edition", async () => {
+  test("ships social images and videos for the Blog index and every published edition", async () => {
     const articles = getAllBlogPosts({ includeDrafts: false });
 
     expect(await Bun.file(new URL("../../../public/images/og/blog.png", import.meta.url)).exists()).toBe(true);
 
+    expect(await Bun.file(new URL("../../../public/videos/og/blog.mp4", import.meta.url)).exists()).toBe(true);
+
     for (const article of articles) {
+      const video = socialVideoPath(article.socialImage.path);
+      expect(await Bun.file(new URL(`../../../public${video}`, import.meta.url)).exists()).toBe(true);
       expect(await Bun.file(new URL(`../../../public${article.socialImage.path}`, import.meta.url)).exists()).toBe(
         true,
       );

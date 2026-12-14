@@ -16,6 +16,7 @@
     "mdx:format": "remark src/content --ext mdx --output",
     "generate:favicons": "bun scripts/generate-favicons.ts",
     "generate:social-images": "bun scripts/generate-social-images.ts",
+    "generate:social-videos": "bun scripts/generate-social-videos.ts",
     "prepare": "husky"
   },
   "dependencies": {

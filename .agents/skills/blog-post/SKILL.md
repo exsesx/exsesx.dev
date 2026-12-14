@@ -56,9 +56,9 @@ their URL, UTM, image, scheduling, and status conventions. Write platform-specif
 copy that stands alone and accurately reflects the article. Check X's length
 with links counted using its current platform rules.
 
-Generate share images for this slug using the repository's scoped generator.
+Run `bun run generate:social-images <slug>`, then `bun run generate:social-videos <slug>` locally (ffmpeg and ffprobe required).
 Inspect each locale's image for clipping, font rendering, and legible text.
-Regenerate after metadata changes. Completion means both locale cards exist,
+Regenerate after metadata changes. Completion means each edition has a PNG poster and a matching MP4,
 their paths match metadata, and each social draft has its final URL and image.
 
 ## 5. Verify and hand off

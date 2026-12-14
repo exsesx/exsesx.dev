@@ -51,6 +51,15 @@ describe("Blog metadata", () => {
     expect(metadata.openGraph).toMatchObject({
       type: "article",
       locale: "en_US",
+      videos: [
+        {
+          url: expect.stringMatching(/\/videos\/og\/blog\/codex-agents-v2-en\.mp4\?v=/),
+          secureUrl: expect.stringMatching(/^https:/),
+          type: "video/mp4",
+          width: 1200,
+          height: 630,
+        },
+      ],
       publishedTime: "2026-07-22T12:00:00+02:00",
       tags: ["Codex", "Agents V2", "AI engineering"],
       url: "https://exsesx.dev/blog/en/codex-agents-v2",
