@@ -1,9 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useBlogFocus } from "@/components/blog/BlogFocusProvider";
-import { getServerSnowSnapshot, getSnowSnapshot, subscribeToSnow } from "./snow-preference";
-import { useMotionReduced } from "./use-motion-reduced";
+import { getServerSnowSnapshot, getSnowSnapshot, subscribeToSnow } from "@/lib/snow-preference";
+import { useMotionReduced } from "@/lib/use-motion-reduced";
+import { useBlogFocus } from "./blog/BlogFocusProvider";
 
 /*
  * Whether December snow should render right now. Requires winter season, the

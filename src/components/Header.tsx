@@ -13,7 +13,6 @@ import { attachNavPill, type NavPillController } from "@/lib/nav-pill";
 import { shouldScrollToTopForNavClick } from "@/lib/nav-scroll";
 import { getPrimaryNavHref, isBlogPostPath, isProjectDetailPath, type PrimaryNavHref } from "@/lib/routes";
 import { SITE_PROFILE } from "@/lib/site-profile";
-import { useSnowActive } from "@/lib/use-snow-active";
 import { cn } from "@/lib/utils";
 import { useBlogFocus } from "./blog/BlogFocusProvider";
 import { GithubIcon } from "./icons/lucide-github";
@@ -21,6 +20,7 @@ import LogoMark from "./LogoMark";
 import NavBackButton from "./NavBackButton";
 import ThemeSwitcher from "./ThemeSwitcher";
 import { buttonVariants } from "./ui/button-variants";
+import { useSnowActive } from "./useSnowActive";
 
 const navigation: Array<{ href: PrimaryNavHref; label: string; icon: typeof Home }> = [
   { href: "/", label: "Home", icon: Home },
