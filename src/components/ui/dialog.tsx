@@ -25,11 +25,14 @@ function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
         data-slot="dialog-backdrop"
-        className={cn("dialog-backdrop fixed inset-0 z-[90]", backdropClassName)}
+        className={cn("dialog-backdrop fixed inset-0 z-(--z-modal)", backdropClassName)}
       />
       <DialogPrimitive.Viewport
         data-slot="dialog-viewport"
-        className={cn("fixed inset-0 z-[90] grid place-items-center overflow-y-auto p-4 sm:p-6", viewportClassName)}
+        className={cn(
+          "fixed inset-0 z-(--z-modal) grid place-items-center overflow-y-auto p-4 sm:p-6",
+          viewportClassName,
+        )}
       >
         <DialogPrimitive.Popup data-slot="dialog-content" className={cn("w-full", className)} {...props} />
       </DialogPrimitive.Viewport>

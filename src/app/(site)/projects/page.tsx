@@ -114,7 +114,7 @@ export default function Projects() {
         </Container>
 
         <ContactBand id="projects-contact-title" title="Hiring for work like this?">
-          Book a short call about your product and team, and we'll see where I fit.
+          Book a short call about your product and team, and we’ll see where I fit.
         </ContactBand>
       </main>
     </>

@@ -1,9 +1,15 @@
 "use client";
 
-import { Activity, Cloud, CloudSnow, Pause, Volume2, VolumeX } from "lucide";
+import { Activity, Cloud, CloudSnow, Keyboard, KeyboardOff, Pause, Volume2, VolumeX } from "lucide";
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { MorphIcon } from "morphicons/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  getCharacterShortcutsSnapshot,
+  getServerCharacterShortcutsSnapshot,
+  setCharacterShortcutsEnabled,
+  subscribeToCharacterShortcuts,
+} from "@/lib/hotkeys";
 import {
   getServerSoundEffectsSnapshot,
   getSoundEffectsSnapshot,
@@ -113,6 +119,11 @@ export default function ThemeSwitcher() {
     getServerSoundEffectsSnapshot,
   );
   const motionSetting = useSyncExternalStore(subscribeToMotion, getMotionSnapshot, getServerMotionSnapshot);
+  const characterShortcutsEnabled = useSyncExternalStore(
+    subscribeToCharacterShortcuts,
+    getCharacterShortcutsSnapshot,
+    getServerCharacterShortcutsSnapshot,
+  );
   const motionOn = motionSetting === "on";
   const motionReduced = motionSetting === "reduced";
   const snowSetting = useSyncExternalStore(subscribeToSnow, getSnowSnapshot, getServerSnowSnapshot);
@@ -165,7 +176,7 @@ export default function ThemeSwitcher() {
             variant="nav"
             size="icon"
             className="relative cursor-pointer"
-            aria-label={`Theme: ${activeOption.label}. Sound effects: ${soundEffectsEnabled ? "on" : "off"}. Motion: ${motionOn ? "on" : "off"}`}
+            aria-label={`Theme: ${activeOption.label}. Sound effects: ${soundEffectsEnabled ? "on" : "off"}. Motion: ${motionOn ? "on" : "off"}. Shortcuts: ${characterShortcutsEnabled ? "on" : "off"}`}
           />
         }
       >
@@ -237,6 +248,24 @@ export default function ThemeSwitcher() {
             <span className="text-xs font-bold text-muted-foreground">
               {motionReduced ? "Reduced" : motionOn ? "On" : "Off"}
             </span>
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem
+            checked={characterShortcutsEnabled}
+            closeOnClick={false}
+            onCheckedChange={checked => {
+              playInteractionSound("toggle");
+              setCharacterShortcutsEnabled(checked);
+            }}
+          >
+            <MorphIcon
+              icon={characterShortcutsEnabled ? Keyboard : KeyboardOff}
+              data-icon="inline-start"
+              strokeWidth={2.2}
+              spring="snappy"
+              reducedMotion={motionOn ? "user" : "always"}
+            />
+            <span className="min-w-0 flex-1 font-bold leading-none">Shortcuts</span>
+            <span className="text-xs font-bold text-muted-foreground">{characterShortcutsEnabled ? "On" : "Off"}</span>
           </DropdownMenuCheckboxItem>
           {/* Only in season. Snow is motion: with Motion off it stays off and
               the item only reports that. */}

@@ -17,13 +17,14 @@ function ruleBody(css: string, selector: string) {
 }
 
 describe("semantic animation styles", () => {
-  test("morphs only the stateful sound, motion, and snow icons and honors reduced motion and the Motion switch", async () => {
+  test("morphs only the stateful preference icons and honors reduced motion and the Motion switch", async () => {
     const themeSwitcher = await readSource(themeSwitcherUrl);
 
     expect(themeSwitcher).toMatch(/<MorphIcon[\s\S]*?icon=\{soundEffectsEnabled \? Volume2 : VolumeX\}/);
     expect(themeSwitcher).toMatch(/<MorphIcon[\s\S]*?icon=\{motionOn \? Activity : Pause\}/);
+    expect(themeSwitcher).toMatch(/<MorphIcon[\s\S]*?icon=\{characterShortcutsEnabled \? Keyboard : KeyboardOff\}/);
     expect(themeSwitcher).toMatch(/<MorphIcon[\s\S]*?icon=\{snowOn \? CloudSnow : Cloud\}/);
-    expect(themeSwitcher.match(/spring="snappy"\s+reducedMotion=\{motionOn \? "user" : "always"\}/g)).toHaveLength(3);
+    expect(themeSwitcher.match(/spring="snappy"\s+reducedMotion=\{motionOn \? "user" : "always"\}/g)).toHaveLength(4);
   });
 
   test("restores load-time fragment positions before enabling smooth scrolling", async () => {

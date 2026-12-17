@@ -239,7 +239,9 @@ if (!("Bun" in globalThis)) {
       expect(snapshots.length).toBeGreaterThan(0);
       expect(snapshots.every(snapshot => snapshot.className.includes("dark"))).toBe(true);
       expect(snapshots.every(snapshot => snapshot.mode === "system")).toBe(true);
-      expect(snapshots.every(snapshot => snapshot.label === "Theme: Device. Sound effects: on. Motion: on")).toBe(true);
+      expect(
+        snapshots.every(snapshot => snapshot.label === "Theme: Device. Sound effects: on. Motion: on. Shortcuts: on"),
+      ).toBe(true);
       expect(consoleErrors).not.toContainEqual(expect.stringContaining("Encountered a script tag"));
     });
 
@@ -860,7 +862,7 @@ if (!("Bun" in globalThis)) {
 
       const menu = page.getByRole("menu");
       await expect(menu).toBeVisible();
-      await expect(menu).toHaveAccessibleName("Theme: Light. Sound effects: on. Motion: on");
+      await expect(menu).toHaveAccessibleName("Theme: Light. Sound effects: on. Motion: on. Shortcuts: on");
 
       const bounds = await menu.boundingBox();
       const viewport = page.viewportSize();
@@ -934,16 +936,13 @@ if (!("Bun" in globalThis)) {
 
       const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
       await expect(dialog).toBeVisible();
-      await expect(page.getByRole("button", { name: "Close keyboard shortcuts" })).toBeFocused();
+      const closeButton = page.getByRole("button", { name: "Close keyboard shortcuts" });
+      await expect(closeButton).toBeFocused();
 
       await page.keyboard.press("Tab");
-      await expect(dialog.getByRole("checkbox", { name: "Character shortcuts" })).toBeFocused();
-      await page.keyboard.press("Tab");
-      await expect(page.getByRole("button", { name: "Close keyboard shortcuts" })).toBeFocused();
+      await expect(closeButton).toBeFocused();
       await page.keyboard.press("Shift+Tab");
-      await expect(dialog.getByRole("checkbox", { name: "Character shortcuts" })).toBeFocused();
-      await page.keyboard.press("Shift+Tab");
-      await expect(page.getByRole("button", { name: "Close keyboard shortcuts" })).toBeFocused();
+      await expect(closeButton).toBeFocused();
 
       await page.keyboard.press("Escape");
 

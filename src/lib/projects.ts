@@ -56,29 +56,29 @@ export const projects: Project[] = [
     href: "https://www.controlup.com/",
     period: "AI assistant for IT ops",
     description:
-      "I worked on the Atlas team's AI assistant for enterprise IT operations at a $100M+ ARR company. I owned its MCP architecture and built a shared transport and authentication core for other teams' tools.",
+      "I worked on the Atlas team’s AI assistant for enterprise IT operations at a $100M+ ARR company. I owned its MCP architecture and built a shared transport and authentication core for other teams’ tools.",
     impact:
       "IT admins approve create, edit, and delete actions before they run, and can review several changes in one turn.",
     tags: ["AI assistant", "MCP", "Human-in-the-loop"],
     detail: {
       headline: "An AI assistant that automates enterprise IT workflows, with a human in the loop.",
       context:
-        "The Atlas team builds ControlUp's AI assistant for enterprise IT operations. Some of its actions change devices, sessions, users, and roles, so an IT admin has to approve each one.",
+        "The Atlas team builds ControlUp’s AI assistant for enterprise IT operations. Some of its actions change devices, sessions, users, and roles, so an IT admin has to approve each one.",
       contribution: [
-        "Built an approval layer that shows every pending approval in a turn at once, so an IT admin approves or rejects them together and the stream carries on. Mastra's flow at the time blocked the turn on one approval after another.",
+        "Built an approval layer that shows every pending approval in a turn at once, so an IT admin approves or rejects them together and the stream carries on. Mastra’s flow at the time blocked the turn on one approval after another.",
         "Built mcp-server-core, the shared base other teams used to ship MCP servers: import it, add tools and schemas, and the HTTP and stdio transports come with it. Version one was a straight extraction of the existing server, so about ten teams could adopt it without migration surprises.",
-        "Moved the core's transport to Hono with the MCP SDK's web-standard streamable HTTP, and migrated the MCP servers from the assistant's local runtime to cloud deployments.",
-        "Made the assistant read each organization's entitlements: its instructions adjust per organization and unlicensed tools are left out entirely, which removed a class of failed actions and confusing answers. Also validated Mastra Observational Memory as a pre-release replacement for context rotation.",
+        "Moved the core’s transport to Hono with the MCP SDK’s web-standard streamable HTTP, and migrated the MCP servers from the assistant’s local runtime to cloud deployments.",
+        "Made the assistant read each organization’s entitlements: its instructions adjust per organization and unlicensed tools are left out entirely, which removed a class of failed actions and confusing answers. Also validated Mastra Observational Memory as a pre-release replacement for context rotation.",
         "Owned the frontend of the assistant redesign, including a new full-screen mode. The assistant is a module-federation microfrontend, so full screen falls back to the sidebar on navigation and neither the conversation nor the page is lost. Shipped through a staged customer rollout.",
       ],
       outcome:
-        "Assistant actions IT admins can trust: approved together, scoped to their organization's license, and checked in production with Langfuse traces.",
+        "Assistant actions IT admins can trust: approved together, scoped to their organization’s license, and checked in production with Langfuse traces.",
       scope: ["Human-in-the-loop approvals", "MCP architecture", "Assistant frontend", "Agent-assisted delivery"],
     },
     evidence: {
       diagram: `flowchart TD
   accTitle: Approving several changes in one turn
-  accDescr: Before, Mastra's flow at the time blocked the turn on one approval after another. After, the approval layer shows every pending approval in the turn at once, an IT admin approves or rejects them together, and the stream carries on.
+  accDescr: Before, Mastra’s flow at the time blocked the turn on one approval after another. After, the approval layer shows every pending approval in the turn at once, an IT admin approves or rejects them together, and the stream carries on.
   subgraph before["Before: turn blocked"]
     direction LR
     beforeFirst["Approval"] --> beforeNext["Next approval"]
@@ -90,7 +90,7 @@ export const projects: Project[] = [
   before ~~~ after
   class pending focus`,
       caption:
-        "Mastra's flow at the time blocked the turn on one approval after another. The approval layer shows every pending approval at once, so an IT admin can review several changes in one turn.",
+        "Mastra’s flow at the time blocked the turn on one approval after another. The approval layer shows every pending approval at once, so an IT admin can review several changes in one turn.",
       contributionIndex: 0,
     },
     media: {
@@ -141,18 +141,18 @@ export const projects: Project[] = [
     href: "https://tsochinese.com",
     period: "Dark-kitchen automation",
     description:
-      "I developed and supported Tso 2.0 as the business grew from two to five restaurants, then designed Tso 3.0's architecture. It went live in September 2026.",
+      "I developed and supported Tso 2.0 as the business grew from two to five restaurants, then designed Tso 3.0’s architecture. It went live in September 2026.",
     impact:
-      "Led Tso 3.0's technical direction and cross-functional team, then wrote the phased database migration plan the team adopted.",
+      "Led Tso 3.0’s technical direction and cross-functional team, then wrote the phased database migration plan the team adopted.",
     tags: ["Microservices", "GraphQL", "Team lead"],
     detail: {
       headline: "Ordering, dispatch, and kitchen software for a dark-kitchen delivery business.",
       context:
-        "Tso Chinese is a US restaurant brand that runs dark kitchens: an ordering site, an admin panel, a dispatch screen for delivery drivers, and kitchen tablets. Tso 3.0 is the redesign for 2.0's downtime releases and single-Postgres bottleneck.",
+        "Tso Chinese is a US restaurant brand that runs dark kitchens: an ordering site, an admin panel, a dispatch screen for delivery drivers, and kitchen tablets. Tso 3.0 is the redesign for 2.0’s downtime releases and single-Postgres bottleneck.",
       contribution: [
         "Developed and supported the Tso 2.0 ordering and kitchen platform, owning client communication, releases, monitoring, and incident response. Migrated payment processing from Stripe to Cybersource to cut processing costs.",
         "Reduced the database load from kitchen tablets that re-fetched on every change signal and hit Postgres in waves, first with query analysis and Redis, then by sending only what changed so only the affected tablet refreshed.",
-        "Designed Tso 3.0 as solution architect around the CTO's two requirements: test changes in small, isolated pieces before they reach the kitchens, and grow the team without people stepping on each other. That meant Kubernetes, a database per service, RabbitMQ, and GraphQL gateways, so each service scales on its own, releases need no downtime, and one engineer can own payments without touching ordering.",
+        "Designed Tso 3.0 as solution architect around the CTO’s two requirements: test changes in small, isolated pieces before they reach the kitchens, and grow the team without people stepping on each other. That meant Kubernetes, a database per service, RabbitMQ, and GraphQL gateways, so each service scales on its own, releases need no downtime, and one engineer can own payments without touching ordering.",
         "Built preview environments: label a pull request and it deploys to its own namespace with a database, test data, RabbitMQ, and Jaeger tracing, so the CTO, QA, and PM could try any branch before merge. GitHub Actions and Go handled deploy and cleanup, and the AWS calculator showed previews costing less than full environments.",
         "Led a cross-functional team of about 7 to 9 while staying hands-on, setting priorities with the CTO and coordinating delivery with the PM. Later, as a consultant, documented the migration in phases across off-hours windows, with cutover failure scenarios and mitigations, and presented it to the team.",
       ],
@@ -186,7 +186,7 @@ export const projects: Project[] = [
     // No stable public URL for the product I worked on.
     href: null,
     period: "Banking",
-    description: "Backend work on a banking product, built against other teams' contracts. The specifics stay private.",
+    description: "Backend work on a banking product, built against other teams’ contracts. The specifics stay private.",
     impact: "Nest.js microservices and the business logic around a Plaid integration.",
     tags: ["Fintech", "Nest.js", "Plaid"],
     detail: {
@@ -251,7 +251,7 @@ export const projects: Project[] = [
       context:
         "This is Language pairs language learning with video-heavy content and interactive practice, so the backend has to stay fast while students are mid-lesson.",
       contribution: [
-        "Built an AWS video-transcoding pipeline for the platform's video-heavy content.",
+        "Built an AWS video-transcoding pipeline for the platform’s video-heavy content.",
         "Built the backend for a learning game with four-player rooms, alongside the learning puzzles.",
         "Tuned the performance and feedback loops that students felt while practicing.",
       ],

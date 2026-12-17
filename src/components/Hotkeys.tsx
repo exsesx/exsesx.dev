@@ -14,18 +14,21 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
-import { type ElementType, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type ElementType, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { BLOG_UI, type BlogLocale, getBlogLocaleFromPath } from "@/lib/blog";
 import {
   BLOG_FOCUS_HOTKEY_ACTION,
+  getCharacterShortcutsSnapshot,
   getHotkeyDecision,
   getHotkeySequenceKey,
   getPlatformModifierKey,
+  getServerCharacterShortcutsSnapshot,
   type HotkeyRouteAction,
   type HotkeyState,
   isEditableTarget,
   type PlatformModifierKey,
   type QueuedHotkey,
+  subscribeToCharacterShortcuts,
 } from "@/lib/hotkeys";
 import { playInteractionSound, playPopupToggleSound } from "@/lib/interaction-sounds";
 import { prepareHotkeyRouteNavigation } from "@/lib/route-intent";
@@ -78,15 +81,6 @@ const HOTKEY_MENU_ITEMS = [
 const repeatableHotkeyActions = new Set<HotkeyAction>(
   HOTKEYS.flatMap(shortcut => (shortcut.repeatable ? [shortcut.action] : [])),
 );
-const CHARACTER_SHORTCUTS_STORAGE_KEY = "exsesx:character-shortcuts";
-
-function getInitialCharacterShortcutsEnabled() {
-  try {
-    return window.localStorage.getItem(CHARACTER_SHORTCUTS_STORAGE_KEY) !== "false";
-  } catch {
-    return true;
-  }
-}
 
 function createInitialHotkeyState(): HotkeyState<HotkeyAction> {
   return {
@@ -108,7 +102,11 @@ function Hotkeys({
   const router = useRouter();
   const pathname = usePathname();
   const { exitFocusMode, isBlogArticle, isFocusMode, toggleFocusMode } = useBlogFocus();
-  const [characterShortcutsEnabled, setCharacterShortcutsEnabled] = useState(getInitialCharacterShortcutsEnabled);
+  const characterShortcutsEnabled = useSyncExternalStore(
+    subscribeToCharacterShortcuts,
+    getCharacterShortcutsSnapshot,
+    getServerCharacterShortcutsSnapshot,
+  );
   const [hotkeyState, setHotkeyState] = useState<HotkeyState<HotkeyAction>>(createInitialHotkeyState);
   const hotkeyStateRef = useRef(hotkeyState);
   const lastPendingSequenceRef = useRef<string[]>([]);
@@ -150,19 +148,19 @@ function Hotkeys({
     }
   }
 
-  function changeCharacterShortcutsEnabled(enabled: boolean) {
-    setCharacterShortcutsEnabled(enabled);
+  const clearCharacterShortcutState = useEffectEvent(() => {
+    commitHotkeyState({
+      ...hotkeyStateRef.current,
+      lastRepeatableAction: null,
+      pendingSequence: [],
+    });
+  });
 
-    if (!enabled) {
-      commitHotkeyState({ ...hotkeyStateRef.current, lastRepeatableAction: null, pendingSequence: [] });
+  useEffect(() => {
+    if (!characterShortcutsEnabled) {
+      clearCharacterShortcutState();
     }
-
-    try {
-      window.localStorage.setItem(CHARACTER_SHORTCUTS_STORAGE_KEY, String(enabled));
-    } catch {
-      // The control still works for this page when browser storage is unavailable.
-    }
-  }
+  }, [characterShortcutsEnabled]);
 
   const handleHotkeyKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const activeElement = document.activeElement;
@@ -257,12 +255,10 @@ function Hotkeys({
       ) : null}
       <HotkeyModal
         allowBlogFocusShortcut={allowBlogFocusShortcut}
-        characterShortcutsEnabled={characterShortcutsEnabled}
         focusLabel={isFocusMode ? blogCopy.exitFocus : blogCopy.focus}
         focusLocale={blogLocale}
         isBlogArticle={isBlogArticle}
         modifierKey={modifierKey}
-        onCharacterShortcutsChange={changeCharacterShortcutsEnabled}
       />
     </Dialog>
   );
@@ -325,20 +321,16 @@ function HotkeyHint({
 
 function HotkeyModal({
   allowBlogFocusShortcut,
-  characterShortcutsEnabled,
   focusLabel,
   focusLocale,
   isBlogArticle,
   modifierKey,
-  onCharacterShortcutsChange,
 }: {
   allowBlogFocusShortcut: boolean;
-  characterShortcutsEnabled: boolean;
   focusLabel: string;
   focusLocale: BlogLocale;
   isBlogArticle: boolean;
   modifierKey: PlatformModifierKey;
-  onCharacterShortcutsChange: (enabled: boolean) => void;
 }) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const menuItems =
@@ -374,22 +366,6 @@ function HotkeyModal({
         >
           <X aria-hidden="true" size={24} strokeWidth={2.5} />
         </DialogClose>
-      </div>
-
-      <div className="mt-4 rounded-2xl border border-border">
-        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm font-bold">
-          Character shortcuts
-          <input
-            type="checkbox"
-            checked={characterShortcutsEnabled}
-            onChange={event => onCharacterShortcutsChange(event.target.checked)}
-            aria-describedby="character-shortcuts-help"
-            className="size-4 shrink-0 cursor-pointer accent-accent"
-          />
-        </label>
-        <p id="character-shortcuts-help" className="px-3 pb-3 text-sm text-muted-foreground">
-          Enable letter keys and the repeat shortcut. {modifierKey.key} shortcuts and Escape always work.
-        </p>
       </div>
 
       <div className="my-3 grid">

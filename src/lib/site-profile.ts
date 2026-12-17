@@ -9,7 +9,7 @@ export const SITE_PROFILE = {
     "Oleh Vanin is a senior full-stack engineer in Poland with 9+ years building products, most recently AI features that automate enterprise IT workflows.",
   summary: "Senior full-stack engineer in Poland who ships AI features to production.",
   introduction:
-    "I've owned architecture, delivery, and production operations. Most recently, I shipped AI features that automate enterprise IT workflows.",
+    "I’ve owned architecture, delivery, and production operations. Most recently, I shipped AI features that automate enterprise IT workflows.",
   links: {
     github: "https://github.com/exsesx",
     linkedin: "https://www.linkedin.com/in/exsesx/",

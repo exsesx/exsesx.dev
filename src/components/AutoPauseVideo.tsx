@@ -114,13 +114,13 @@ export default function AutoPauseVideo({ className, label, ...props }: AutoPause
         variant="glass"
         size="icon"
         aria-label={`${isPlaying ? "Pause" : "Play"} ${label}`}
-        className="glass-frost absolute right-4 bottom-4 z-10 rounded-full border-white/20 bg-neutral-950/60 text-white shadow-lg hover:bg-neutral-900/75 hover:text-white focus-visible:ring-white/50"
+        className="glass-frost absolute right-4 bottom-4 z-10 rounded-full border-white/20 bg-neutral-950/60 text-white shadow-lg hover:bg-neutral-900/75 hover:text-white pointer-coarse:size-11"
         onClick={togglePlayback}
       >
         {isPlaying ? (
           <Pause aria-hidden="true" size={17} fill="currentColor" />
         ) : (
-          <Play aria-hidden="true" size={17} fill="currentColor" />
+          <Play aria-hidden="true" className="ml-0.5" size={17} fill="currentColor" />
         )}
       </Button>
     </div>

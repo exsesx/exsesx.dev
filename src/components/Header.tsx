@@ -125,7 +125,7 @@ export default function Header() {
   return (
     <>
       <div aria-hidden="true" className="safari-chrome-sample" data-safari-chrome-sample />
-      <header lang="en" className="site-header fixed inset-x-0 top-0 z-50">
+      <header lang="en" className="site-header fixed inset-x-0 top-0 z-(--z-header)">
         <div aria-hidden="true" className="site-header-fade" />
         <div
           ref={navFrameRef}

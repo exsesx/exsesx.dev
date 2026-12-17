@@ -324,6 +324,17 @@
   --duration-floating-control-enter: 220ms;
   --duration-progress-retract: 280ms;
   --duration-move: 280ms;
+  --z-toc: 40;
+  --z-snow: 45;
+  --z-header: 50;
+  --z-progress: 60;
+  --z-floating: 70;
+  --z-dropdown: 100;
+  --z-tooltip: 150;
+  --z-toast: 200;
+  --z-modal: 300;
+  --z-skip: 400;
+  --scrollbar-thumb: rgb(0 0 0 / 0.2);
   /* The light blur of a .liquid-glass sheet. The nav bar and menus are
      opaque. No tinted rims, no refraction: depth comes from a hairline and a
      short shadow. */
@@ -386,6 +397,7 @@
   --menu-shadow: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 40px -8px rgb(0 0 0 / 0.6);
   --panel-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.5);
   --paper-band: #191919;
+  --scrollbar-thumb: rgb(255 255 255 / 0.2);
 }
 
 html,
@@ -432,6 +444,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   font-feature-settings: var(--font-features);
+  -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* Full-bleed hero art (the ASCII field) spans 100vw, which includes the
      scrollbar gutter; clip it without creating a scroll container. */
@@ -440,9 +453,9 @@ body {
 
 h1,
 h2,
-h3,
-[data-slot="card-title"] {
+h3 {
   font-family: var(--font-display);
+  text-wrap: balance;
 }
 
 @supports (height: 100dvh) {
@@ -489,7 +502,7 @@ select {
   position: fixed;
   top: max(env(safe-area-inset-top), 0.75rem);
   left: max(env(safe-area-inset-left), 0.75rem);
-  z-index: 100;
+  z-index: var(--z-skip);
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: 0.75rem;
@@ -582,33 +595,48 @@ select {
 }
 
 .close-band {
+  padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--border);
   background: var(--paper-band);
 }
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--foreground) 34%, transparent) transparent;
+@supports (scrollbar-color: auto) {
+  .blog-code-block pre,
+  .blog-table-scroll,
+  .blog-toc-desktop,
+  .blog-toc-drawer-scroll,
+  .dropdown-menu {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
 }
 
-*::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
+@supports not (scrollbar-color: auto) {
+  .blog-code-block pre::-webkit-scrollbar,
+  .blog-table-scroll::-webkit-scrollbar,
+  .blog-toc-desktop::-webkit-scrollbar,
+  .blog-toc-drawer-scroll::-webkit-scrollbar,
+  .dropdown-menu::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
+  .blog-code-block pre::-webkit-scrollbar-track,
+  .blog-table-scroll::-webkit-scrollbar-track,
+  .blog-toc-desktop::-webkit-scrollbar-track,
+  .blog-toc-drawer-scroll::-webkit-scrollbar-track,
+  .dropdown-menu::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-*::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklab, var(--foreground) 28%, transparent);
-  background-clip: content-box;
-  border: 3px solid transparent;
-  border-radius: 999px;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in oklab, var(--accent) 52%, var(--foreground) 18%);
+  .blog-code-block pre::-webkit-scrollbar-thumb,
+  .blog-table-scroll::-webkit-scrollbar-thumb,
+  .blog-toc-desktop::-webkit-scrollbar-thumb,
+  .blog-toc-drawer-scroll::-webkit-scrollbar-thumb,
+  .dropdown-menu::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 999px;
+  }
 }
 
 /*
@@ -1008,7 +1036,7 @@ html[data-blog-focus-bootstrap] .site-header-fade {
 .blog-focus-toast-viewport {
   position: fixed;
   inset: auto 1rem max(1rem, env(safe-area-inset-bottom));
-  z-index: 85;
+  z-index: var(--z-toast);
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -1035,10 +1063,15 @@ html[data-blog-focus-bootstrap] .site-header-fade {
     transform 180ms var(--ease-out);
 }
 
-.blog-focus-toast[data-starting-style],
+.blog-focus-toast[data-starting-style] {
+  opacity: 0;
+  transform: translateY(0.35rem);
+}
+
 .blog-focus-toast[data-ending-style] {
   opacity: 0;
   transform: translateY(0.35rem);
+  transition-duration: 120ms, 140ms;
 }
 
 .blog-focus-toast-content {
@@ -1750,55 +1783,21 @@ html[data-blog-focus-bootstrap] .site-header-fade {
   }
 }
 
-/*
- * Scroll-driven reveals: below-the-fold blocks drift up and fade in as they
- * enter the viewport. Pure CSS view-timeline — engines without support (or
- * reduced-motion users) simply see the content in place. Compositor props
- * only; each element is driven by its own visibility, so reveals sequence
- * naturally with scroll and reverse when scrolling back up.
- */
-@supports (animation-timeline: view()) {
-  @variant full-motion {
-    .scroll-rise {
-      animation: scroll-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 12% entry 56%;
-    }
-  }
-}
-
-@keyframes scroll-rise {
+@keyframes motion-rise {
   from {
     opacity: 0;
-    transform: translate3d(0, 1.3rem, 0) scale(0.994);
+    transform: translate3d(0, 12px, 0);
   }
 
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes motion-rise {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(0.985);
-  }
-
-  72% {
-    opacity: 1;
-    transform: translate3d(0, -2px, 0) scale(1.002);
-  }
-
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @variant full-motion {
   .motion-rise {
-    animation: motion-rise 560ms var(--ease-snap) both;
+    animation: motion-rise 280ms var(--ease-out) both;
   }
 
   &:active-view-transition-type(nav-forward) .motion-rise,
@@ -1808,15 +1807,15 @@ html[data-blog-focus-bootstrap] .site-header-fade {
   }
 
   .motion-delay-1 {
-    animation-delay: 70ms;
+    animation-delay: 45ms;
   }
 
   .motion-delay-2 {
-    animation-delay: 140ms;
+    animation-delay: 85ms;
   }
 
   .motion-delay-3 {
-    animation-delay: 210ms;
+    animation-delay: 120ms;
   }
 }
 
@@ -1838,6 +1837,30 @@ html[data-blog-focus-bootstrap] .site-header-fade {
   opacity: 0;
   transform: translate3d(0, -4px, 0) scale(0.97);
   transition-duration: var(--duration-popover-exit);
+}
+
+[data-slot="tooltip-content"] {
+  transform-origin: var(--transform-origin);
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 125ms var(--ease-out),
+    transform 125ms var(--ease-out);
+}
+
+[data-slot="tooltip-content"][data-starting-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+[data-slot="tooltip-content"][data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+  transition-duration: var(--duration-exit);
+}
+
+[data-slot="tooltip-content"][data-instant] {
+  transition-duration: 0ms;
 }
 
 /* A menu trigger presses with active:scale. Left to the press, the first
@@ -1905,7 +1928,7 @@ html:active-view-transition .site-header-fade {
   --snow-fall-distance: calc(100vh + 32px);
   position: fixed;
   inset: var(--snow-edge-gap);
-  z-index: 45;
+  z-index: var(--z-snow);
   overflow: hidden;
   pointer-events: none;
   color: color-mix(in oklab, var(--foreground) 44%, var(--accent) 26%);
@@ -2328,7 +2351,8 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
   touch-action: manipulation;
   transition:
     background-color var(--duration-press) ease,
-    color var(--duration-press) ease;
+    color var(--duration-press) ease,
+    transform var(--duration-press) var(--ease-out);
 }
 
 .blog-locale-link::before {
@@ -2342,6 +2366,10 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
     color: var(--foreground);
     background: color-mix(in oklab, var(--foreground) 6%, transparent);
   }
+}
+
+.blog-locale-link:active {
+  transform: scale(0.97);
 }
 
 .blog-locale-link:focus-visible,
@@ -2368,7 +2396,8 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
   touch-action: manipulation;
   transition:
     border-color var(--duration-press) ease,
-    color var(--duration-press) ease;
+    color var(--duration-press) ease,
+    transform var(--duration-press) var(--ease-out);
 }
 
 .blog-rss-link {
@@ -2376,6 +2405,10 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
     border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
     color: var(--accent);
   }
+}
+
+.blog-rss-link:active {
+  transform: scale(0.97);
 }
 
 /* The post title is the index row's one link; the title itself is the hover signal. */
@@ -2684,7 +2717,7 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
 }
 
 .blog-back-link svg {
-  transition: transform var(--duration-press) ease;
+  transition: transform var(--duration-press) var(--ease-out);
 }
 
 .blog-back-link {
@@ -2702,7 +2735,7 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
 .blog-reading-progress {
   position: fixed;
   inset: 0 0 auto;
-  z-index: 70;
+  z-index: var(--z-progress);
   height: 3px;
   pointer-events: none;
 }
@@ -2815,12 +2848,19 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
 }
 
 .blog-article-meta > a {
+  position: relative;
   color: var(--foreground);
   font-weight: 700;
   text-decoration: none;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
   transition: color var(--duration-ui) var(--ease-out);
+}
+
+.blog-article-meta > a::before {
+  position: absolute;
+  inset: -0.5rem -0.5rem;
+  content: "";
 }
 
 .blog-article-meta > a:focus-visible {
@@ -2960,7 +3000,7 @@ html[data-view-transition-navigated="true"]::view-transition-group(root) {
 
 .blog-toc-mobile-shell {
   position: relative;
-  z-index: 40;
+  z-index: var(--z-toc);
   min-height: 2.75rem;
   isolation: isolate;
 }
@@ -3061,7 +3101,7 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   transform-origin: left center;
   transition:
     opacity var(--duration-press) ease,
-    transform var(--duration-press) ease;
+    transform var(--duration-press) var(--ease-out);
 }
 
 .blog-toc-label {
@@ -3106,16 +3146,11 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   --toc-tick-scale: 1;
   color: var(--foreground);
   background: transparent;
-  font-weight: 700;
 }
 
 .blog-toc-list a[aria-current="location"] .blog-toc-tick {
   background: var(--accent);
   opacity: 1;
-}
-
-.blog-toc-list li[data-depth="3"] a[aria-current="location"] .blog-toc-label {
-  font-weight: 700;
 }
 
 .blog-toc-mobile-trigger {
@@ -3174,7 +3209,7 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
 }
 
 .blog-toc-mobile-trigger:active .blog-toc-mobile-face {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .blog-toc-mobile-label {
@@ -3243,9 +3278,8 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   position: fixed;
   bottom: max(1rem, env(safe-area-inset-bottom, 0px));
   left: max(1.25rem, env(safe-area-inset-left, 0px));
-  z-index: 80;
+  z-index: var(--z-floating);
   width: 2.75rem;
-  transition: bottom 0.2s ease;
 }
 
 .blog-toc-mobile-shell[data-toc-launcher-state="docked"] .blog-toc-mobile-face,
@@ -3291,7 +3325,7 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
 
 .blog-scroll-top {
   position: fixed;
-  z-index: 80;
+  z-index: var(--z-floating);
   width: 2.75rem;
   visibility: visible;
   opacity: 1;
@@ -3389,7 +3423,7 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   touch-action: manipulation;
   transition:
     background-color var(--duration-press) ease,
-    transform var(--duration-press) ease;
+    transform var(--duration-press) var(--ease-out);
 }
 
 .blog-toc-drawer-close {
@@ -3404,7 +3438,7 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
 }
 
 .blog-toc-drawer-close:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .blog-toc-drawer-scroll {
@@ -3641,6 +3675,7 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
   pointer-events: none;
   content: "";
   opacity: 0;
+  transition: opacity var(--duration-press) var(--ease-out);
 }
 
 .blog-table-frame::before {
@@ -4036,11 +4071,6 @@ html[data-blog-focus-bootstrap] [data-blog-article="true"] .blog-toc-desktop,
     color var(--duration-press) ease,
     background-color var(--duration-press) ease,
     transform var(--duration-press) var(--ease-out);
-}
-
-/* Base UI marks keyboard focus, dismissal and grouped trigger changes as instant. */
-[data-slot="tooltip-content"][data-instant] {
-  animation: none;
 }
 
 .blog-code-action:first-child {
@@ -4748,12 +4778,19 @@ html.dark .blog-figure-image--dark {
     transform: none;
   }
 
-  .blog-code-action {
+  .blog-code-action,
+  .blog-locale-link,
+  .blog-rss-link,
+  .blog-toc-drawer-close,
+  .blog-table-frame::before,
+  .blog-table-frame::after {
     transition: none;
   }
 
   .blog-toc-mobile-trigger:active .blog-toc-mobile-face,
   .blog-toc-drawer-close:active,
+  .blog-locale-link:active,
+  .blog-rss-link:active,
   .blog-code-action:active {
     transform: none;
   }

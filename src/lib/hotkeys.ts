@@ -1,6 +1,50 @@
 import { getAdjacentPrimaryNavHref, isBlogPostPath, type NavbarHotkeyDirection } from "./routes";
 
 export const BLOG_FOCUS_HOTKEY_ACTION = "blog-focus" as const;
+export const CHARACTER_SHORTCUTS_CHANGE_EVENT = "exsesx:character-shortcuts-change";
+export const CHARACTER_SHORTCUTS_STORAGE_KEY = "exsesx:character-shortcuts";
+
+let volatileCharacterShortcutsEnabled: boolean | null = null;
+
+function getStoredCharacterShortcutsEnabled() {
+  if (typeof window === "undefined") {
+    return true;
+  }
+
+  try {
+    return window.localStorage.getItem(CHARACTER_SHORTCUTS_STORAGE_KEY) !== "false";
+  } catch {
+    return volatileCharacterShortcutsEnabled ?? true;
+  }
+}
+
+export function getCharacterShortcutsSnapshot() {
+  return getStoredCharacterShortcutsEnabled();
+}
+
+export function getServerCharacterShortcutsSnapshot() {
+  return true;
+}
+
+export function subscribeToCharacterShortcuts(callback: () => void) {
+  window.addEventListener(CHARACTER_SHORTCUTS_CHANGE_EVENT, callback);
+  window.addEventListener("storage", callback);
+
+  return () => {
+    window.removeEventListener(CHARACTER_SHORTCUTS_CHANGE_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+export function setCharacterShortcutsEnabled(enabled: boolean) {
+  volatileCharacterShortcutsEnabled = enabled;
+
+  try {
+    window.localStorage.setItem(CHARACTER_SHORTCUTS_STORAGE_KEY, String(enabled));
+  } catch {}
+
+  window.dispatchEvent(new Event(CHARACTER_SHORTCUTS_CHANGE_EVENT));
+}
 
 // A keydown captured before the shortcut dialog loaded, replayed once it mounts.
 export type QueuedHotkey = Pick<KeyboardEventInit, "altKey" | "ctrlKey" | "key" | "metaKey" | "shiftKey">;
@@ -278,7 +322,6 @@ export function isEditableTarget(target: EventTarget | null) {
 
   return (
     target.isContentEditable ||
-    target.closest("input:not([type='checkbox']), textarea, select, [contenteditable='true'], [role='textbox']") !==
-      null
+    target.closest("input, textarea, select, [contenteditable='true'], [role='textbox']") !== null
   );
 }

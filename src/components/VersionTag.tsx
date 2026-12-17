@@ -23,19 +23,22 @@ export default function VersionTag() {
   );
 
   return (
-    <div className="site-version-tag flex w-full justify-center px-4 py-4">
+    <div className="site-version-tag flex w-full justify-center px-4 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom))]">
       {owner && slug ? (
         <a
           href={`https://github.com/${owner}/${slug}/commit/${commitHash}`}
           target="_blank"
           rel="noreferrer"
           title={commitHash}
-          className={cn(tagClassName, "rounded-full underline-offset-4 hover:underline focus-visible:underline")}
+          className={cn(
+            tagClassName,
+            "min-h-10 rounded-full px-3 underline-offset-4 hover:underline focus-visible:underline pointer-coarse:min-h-11",
+          )}
         >
           {content}
         </a>
       ) : (
-        <span title={commitHash} className={tagClassName}>
+        <span title={commitHash} className={cn(tagClassName, "py-3")}>
           {content}
         </span>
       )}

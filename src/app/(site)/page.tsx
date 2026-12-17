@@ -31,7 +31,7 @@ const experienceHighlights = [
     role: "Senior Full-Stack / AI Engineer, via Adaptiq",
     period: "2026",
     detail:
-      "Moved MCP servers from the assistant's local runtime to cloud deployments. Matched the assistant's tools and instructions to each organization's license.",
+      "Moved MCP servers from the assistant’s local runtime to cloud deployments. Matched the assistant’s tools and instructions to each organization’s license.",
   },
   {
     company: "Quicklizard",
@@ -45,7 +45,7 @@ const experienceHighlights = [
     role: "Solution architecture and full-stack delivery",
     period: "2021 – 2026",
     detail:
-      "Led Tso 3.0's technical direction and cross-functional team. Built isolated branch previews so the CTO, QA, and PM could validate changes before merge.",
+      "Led Tso 3.0’s technical direction and cross-functional team. Built isolated branch previews so the CTO, QA, and PM could validate changes before merge.",
   },
   {
     company: "S-PRO",
@@ -236,7 +236,7 @@ export default function HomePage() {
 
         <section aria-labelledby="work-title">
           <Container>
-            <div className="scroll-rise flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
               <h2 id="work-title" className="section-title max-w-[24ch] [text-box:trim-both_cap_alphabetic]">
                 Client products and the parts I owned
               </h2>
@@ -324,8 +324,8 @@ export default function HomePage() {
               </p>
             </div>
 
-            <h2 id="profile-title" className="scroll-rise section-title mt-10 max-w-[30ch]">
-              I've led engineering teams and stayed hands-on
+            <h2 id="profile-title" className="section-title mt-10 max-w-[30ch]">
+              I’ve led engineering teams and stayed hands-on
             </h2>
 
             <div className="mt-stack grid gap-12 lg:grid-cols-12 lg:gap-x-8">
@@ -403,7 +403,7 @@ export default function HomePage() {
 
         <section aria-labelledby="workflow-title" className="pt-section">
           <Container>
-            <div className="scroll-rise grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-x-8">
+            <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-x-8">
               <h2 id="workflow-title" className="section-title max-w-[22ch] lg:col-span-7">
                 How I build and verify with coding agents
               </h2>
@@ -423,8 +423,8 @@ export default function HomePage() {
           </Container>
         </section>
 
-        <ContactBand id="contact-title" title="Tell me what you're building">
-          Book a short call about the problem and your stack, and I'll say where I can help.
+        <ContactBand id="contact-title" title="Tell me what you’re building">
+          Book a short call about the problem and your stack, and I’ll say where I can help.
         </ContactBand>
       </main>
     </>

@@ -1,4 +1,4 @@
-import { Rss } from "lucide-react";
+import { ArrowRight, Rss } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,8 +7,9 @@ import BlogIndexTimeline from "@/components/blog/BlogIndexTimeline";
 import BlogLocaleSwitcher from "@/components/blog/BlogLocaleSwitcher";
 import BlogTags from "@/components/blog/BlogTags";
 import BlogTitle from "@/components/blog/BlogTitle";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { getBlogPostSummaries, getBlogPosts } from "@/content/blog/manifest";
-import { BLOG_LOCALES, BLOG_UI, formatBlogDate, getBlogPostPath, isBlogLocale } from "@/lib/blog";
+import { BLOG_LOCALES, BLOG_UI, formatBlogDate, getBlogIndexPath, getBlogPostPath, isBlogLocale } from "@/lib/blog";
 import { createBlogIndexMetadata } from "@/lib/metadata";
 import { buildBlogIndexStructuredData, serializeStructuredData } from "@/lib/structured-data";
 
@@ -139,9 +140,19 @@ export default async function BlogIndexPage({ params }: BlogIndexPageProps) {
             })}
           </BlogIndexTimeline>
         ) : (
-          <section className="blog-empty-state page-safe-inline mx-auto w-full max-w-7xl">
+          <section className="blog-empty-state page-safe-inline mx-auto min-h-64 w-full max-w-7xl">
             <h2 className="section-title max-w-[24ch]">{copy.emptyTitle}</h2>
             <p className="mt-6 max-w-[48ch] text-pretty text-lead text-muted-foreground">{copy.emptyDescription}</p>
+            <div className="mt-8">
+              <Link
+                href={locale === "en" ? "/projects" : getBlogIndexPath("en")}
+                data-cuelume-navigate=""
+                className={buttonVariants({ variant: "glass", size: "lg" })}
+              >
+                {copy.emptyAction}
+                <ArrowRight data-icon="inline-end" strokeWidth={2.5} />
+              </Link>
+            </div>
           </section>
         )}
       </main>

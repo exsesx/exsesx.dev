@@ -164,34 +164,28 @@ if (!("Bun" in globalThis)) {
       }
     });
 
-    test("character shortcuts can be disabled across reloads without disabling help", async ({ page }) => {
+    test("character shortcuts can be disabled from the theme menu across reloads without disabling help", async ({
+      page,
+    }) => {
       await page.goto("/projects");
       const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
-      const characterShortcuts = dialog.getByRole("checkbox", { name: "Character shortcuts" });
+      const themeTrigger = page.getByRole("button", { name: /^Theme:/ });
+      const menu = page.getByRole("menu");
 
-      async function openHelp() {
-        // The shortcut handler loads lazily after a fresh navigation.
-        await expect(page.locator(".site-nav-active-pill")).toHaveAttribute("data-driven", "");
-        await page.keyboard.press("Control+/");
-        await expect(dialog).toBeVisible();
-      }
+      await expect(page.locator(".site-nav-active-pill")).toHaveAttribute("data-driven", "");
+      await themeTrigger.click();
+      await expect(menu).toBeVisible();
 
-      await openHelp();
-      await expect(characterShortcuts).toBeChecked();
-      const panelBounds = await dialog.boundingBox();
-      const firstRow = dialog.getByText("Home", { exact: true });
-      const rowBounds = await firstRow.boundingBox();
-
-      await characterShortcuts.uncheck();
-      await expect(characterShortcuts).not.toBeChecked();
-      expect(await dialog.boundingBox()).toEqual(panelBounds);
-      expect(await firstRow.boundingBox()).toEqual(rowBounds);
+      const shortcutsToggle = page.getByRole("menuitemcheckbox", { name: "Shortcuts" });
+      await expect(shortcutsToggle).toBeChecked();
+      await shortcutsToggle.click();
+      await expect(shortcutsToggle).not.toBeChecked();
       await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
+      await expect(menu).toBeHidden();
+
       await page.reload();
-      await openHelp();
-      await expect(characterShortcuts).not.toBeChecked();
-      await page.keyboard.press("Escape");
+      await expect(page.locator(".site-nav-active-pill")).toHaveAttribute("data-driven", "");
+      await expect(page.getByRole("button", { name: /Shortcuts: off/ })).toBeVisible();
 
       await page.keyboard.press("g");
       await page.keyboard.press("h");
@@ -200,8 +194,15 @@ if (!("Bun" in globalThis)) {
       await expect(page).toHaveURL(/\/projects$/);
 
       await page.keyboard.press("Control+/");
-      await characterShortcuts.check();
+      await expect(dialog).toBeVisible();
       await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+
+      await themeTrigger.click();
+      await page.getByRole("menuitemcheckbox", { name: "Shortcuts" }).click();
+      await expect(page.getByRole("menuitemcheckbox", { name: "Shortcuts" })).toBeChecked();
+      await page.keyboard.press("Escape");
+
       await page.keyboard.press("g");
       await page.keyboard.press("h");
       await expect(page).toHaveURL("/");
