@@ -3,26 +3,26 @@ import raycastSettingsDark from "../../../../public/images/blog/umbra-light-dark
 import umbraPair from "../../../../public/images/blog/umbra-light-dark-wallpapers/umbra-light-dark-pair.webp";
 import umbraPairDark from "../../../../public/images/blog/umbra-light-dark-wallpapers/umbra-light-dark-pair-dark.webp";
 
-I have used Dark Mode for so long that switching my Mac back to Light Mode felt
-like a bigger change than it should have. The apps looked fine, but the desktop
-kept bothering me.
+I used Dark Mode for so long that flipping my Mac back to Light Mode felt like a
+much bigger change than it should have. The apps looked fine. The desktop kept
+bugging me.
 
-The wallpaper does more for the feel of macOS than I usually notice. I wanted one image
-for Light Mode and another for Dark Mode, with the desktop following the system
-automatically. I did not need the image to change with the sun or on a schedule.
-I only wanted a pair.
+Your wallpaper does more for the feel of macOS than you notice until it clashes.
+I wanted one image for Light Mode and another for Dark Mode, switching
+automatically with the system. I didn't want solar schedules or rotating decks.
+Just one pair.
 
 ## The pair I wanted
 
-Raycast has a lovely
-<SourceLink href="https://www.raycast.com/wallpapers">wallpaper collection</SourceLink>.
-I kept coming back to two images from it:
+Raycast has a great
+<SourceLink href="https://www.raycast.com/wallpapers">wallpaper collection</SourceLink>,
+and I kept coming back to two images from it:
 <SourceLink href="https://misc-assets.raycast.com/wallpapers/mono_light_distortion_1.heic">`mono_light_distortion_1`</SourceLink>
 and
 <SourceLink href="https://misc-assets.raycast.com/wallpapers/mono_dark_distortion_1.heic">`mono_dark_distortion_1`</SourceLink>.
-They belong together, and each has the right contrast for its appearance. The
-light one does not look washed out. The dark one does not turn the desktop into
-a bright rectangle behind every window.
+They match each other, and both get contrast right for their mode. The light one
+doesn't look washed out, and the dark one doesn't sit like a glowing rectangle
+behind every window.
 
 <Figure
   src={umbraPair}
@@ -36,24 +36,22 @@ a bright rectangle behind every window.
 
 ## The options that almost worked
 
-<SourceLink href="https://equinoxmac.com/">Equinox</SourceLink> can make an
-appearance-based macOS wallpaper from two images. It is free, open source, and
-also handles solar and time-based wallpapers. That makes sense if I want to
-create and export a proper dynamic wallpaper. For this job, it felt like too
-much machinery.
+<SourceLink href="https://equinoxmac.com/">Equinox</SourceLink> can build an
+appearance-aware macOS wallpaper from two images. It's free, open source, and
+handles solar and time-based wallpapers too. If I wanted to author and export a
+real dynamic `.heic`, Equinox would be the right tool. For picking two files, it
+felt like overkill.
 
-I was already using the
-<SourceLink href="https://www.raycast.com/koinzhang/raycast-wallpaper">Raycast Wallpaper extension</SourceLink>.
-It has exactly two commands: `Set Raycast Wallpaper` and
-`Auto Switch Raycast Wallpaper`. Both expose a `Respect System Appearance`
-setting. The extension classifies Raycast's catalogue as light or dark, then
-uses those labels to show only wallpapers for the current appearance or narrow
-the pool before choosing one at random. The current
-<SourceLink href="https://github.com/raycast/extensions/blob/main/extensions/raycast-wallpaper/package.json">manifest</SourceLink>
-and
-<SourceLink href="https://github.com/raycast/extensions/blob/main/extensions/raycast-wallpaper/src/auto-switch-raycast-wallpaper.ts">auto-switch implementation</SourceLink>
-do not provide a persistent slot for one chosen Light wallpaper and another for
-Dark Mode.
+I already had the
+<SourceLink href="https://www.raycast.com/koinzhang/raycast-wallpaper">Raycast Wallpaper extension</SourceLink>
+installed. It ships two commands, `Set Raycast Wallpaper` and
+`Auto Switch Raycast Wallpaper`, both with a `Respect System Appearance` toggle.
+The extension labels Raycast's catalogue as light or dark and either filters the
+list or picks randomly from the matching pool. Neither the
+<SourceLink href="https://github.com/raycast/extensions/blob/main/extensions/raycast-wallpaper/package.json">extension manifest</SourceLink>
+nor its
+<SourceLink href="https://github.com/raycast/extensions/blob/main/extensions/raycast-wallpaper/src/auto-switch-raycast-wallpaper.ts">auto-switch script</SourceLink>
+lets you pin one specific Light wallpaper and one specific Dark wallpaper.
 
 <Figure
   src={raycastSettings}
@@ -70,44 +68,43 @@ Dark Mode.
   frame="intrinsic"
 />
 
-I could build around those commands, but then I would have to maintain my own
-setup for a preference that should take two clicks.
+I could have scripted around those commands, except then I'd be maintaining a
+custom workaround for something that should take two clicks.
 
 ## Umbra is just right
 
-<SourceLink href="https://replay.software/umbra">Umbra</SourceLink> matches the
-way I was already thinking about the problem: one place for the Light wallpaper
-and one for the Dark wallpaper. I drop in the two images, and Umbra keeps them in
-sync with the macOS appearance. It can also toggle Dark Mode from the menu bar.
+<SourceLink href="https://replay.software/umbra">Umbra</SourceLink> has the
+exact mental model I wanted, with one slot for Light Mode and one slot for Dark
+Mode. Drop in two images and Umbra tracks macOS appearance automatically. It can
+also toggle Dark Mode from the menu bar.
 
-I kept Umbra for its direct setup. It also supports per-display wallpapers and
-handles HEIC files. I can leave those options alone and keep my fixed pair
-simple. Replay offers it as "pay what you like."
+That simplicity is why I kept it. It also handles per-display wallpapers and
+HEIC files, which I don't even have to think about to keep my pair working.
+Replay sells it as "pay what you like."
 
 ## A small Replay aside
 
-Before Umbra, I was already using another Replay app:
-<SourceLink href="https://replay.software/echo">Echo</SourceLink>, its SSH and
-Mosh client for iPhone and iPad. I reach for Echo less now that I can
-<SourceLink href="https://openai.com/index/work-with-codex-from-anywhere/">follow Codex work from the ChatGPT mobile app</SourceLink>
+Before Umbra, I was already using another Replay app called
+<SourceLink href="https://replay.software/echo">Echo</SourceLink>, an SSH and
+Mosh client for iPhone and iPad. I open it less now that I can
+<SourceLink href="https://openai.com/index/work-with-codex-from-anywhere/">follow Codex runs from the ChatGPT mobile app</SourceLink>
 and Claude has
 <SourceLink href="https://www.anthropic.com/news/finance-agents">Dispatch</SourceLink>.
-I still like it: Echo makes SSH and Mosh feel native on a phone, where that kind
-of interface is easy to get wrong.
+I still respect it, though. Making SSH and Mosh feel native on a phone screen is
+surprisingly easy to mess up, and Echo gets it right.
 
-Umbra has the same narrow focus. It fits the way I already manage appearance in
-macOS and adds the wallpaper pair I was missing.
+Umbra has the same tight focus. It leaves my normal macOS appearance setup alone
+and just fills in the wallpaper pair I wanted.
 
 ## Why this small thing matters to me
 
-I spend hours looking at macOS, and the desktop remains visible around many of
-my windows. It changes the contrast at their edges, and I often see it when I
-switch tasks.
+I stare at macOS for hours a day, and the desktop peeks out around windows all
+the time. Every time I switch tasks, it changes the contrast around their edges.
 
-I like small utilities that let me make the OS mine without adding a new ritual.
-My Mac now has those two Raycast images in Umbra. Light Mode finally feels like
-a complete theme instead of a temporary setting I will switch off in ten
-minutes.
+I like small apps that let me make my Mac mine without turning into another
+habit to maintain. With those two Raycast wallpapers dropped into Umbra, Light
+Mode finally feels like a real theme instead of a brief experiment I'll flip back
+off in ten minutes.
 
 ## Sources
 

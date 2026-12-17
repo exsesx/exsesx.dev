@@ -1,43 +1,43 @@
-Codex `0.145.0` is the first release that makes me want to test Agents V2
-seriously. OpenAI now labels the `multi_agent_v2` feature flag stable but leaves
-it disabled by default. Turning it on explicitly forces V2. The release also
-includes work on concurrency, model selection, roles, and navigation.
-<SourceLink href="https://github.com/openai/codex/pull/34383">PR #34383</SourceLink>
-spells out the flag behavior. Without that override, Codex can still choose the
-backend from model metadata. In the tagged catalog, GPT-5.6 Sol and Terra select
-V2 while Luna selects V1.
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/models-manager/models.json">The tagged model catalog</SourceLink>
-and the
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/config/mod.rs#L1433-L1461">backend-selection implementation</SourceLink>
-show how the feature override and model preference combine.
+Codex `0.145.0` is the first release that made me want to put Agents V2 through
+real work. In
+<SourceLink href="https://github.com/openai/codex/pull/34383">PR #34383</SourceLink>,
+OpenAI marked `multi_agent_v2` stable while leaving it off by default. Turning
+it on forces V2, alongside updates to concurrency, model defaults, roles, and
+TUI navigation. Even without the flag, Codex can still pick V2 from model
+metadata. In
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/models-manager/models.json">the `0.145.0` model catalog</SourceLink>
+and
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/config/mod.rs#L1433-L1461">backend-selection logic</SourceLink>,
+GPT-5.6 Sol and Terra choose V2 while Luna stays on V1.
 
 <Callout title="Verified locally" variant="note">
-  I verified this article on July 22, 2026 with Codex CLI `0.145.0`. On my machine,
-  `multi_agent` and `multi_agent_v2` both reported `stable` and `true`, and I used
-  the V2 task-path tools successfully. This describes my setup on that date. It
-  does not mean every Codex Desktop or CLI session is already using V2.
+  I verified this on July 22, 2026 with Codex CLI `0.145.0`. On my Mac,
+  `multi_agent` and `multi_agent_v2` both reported `stable` and `true`, and the
+  V2 task-path tools worked in a live session. That's my local setup on that
+  date, not a claim that every Codex Desktop or CLI session defaults to V2.
+  Source links below are pinned to `rust-v0.145.0`.
 </Callout>
 
 ## The short version
 
-- The `multi_agent_v2` feature flag is stable and off by default; enabling it
-  forces V2, although model metadata may already select V2.
-- V2 replaces a flat collection of agent IDs with a navigable task hierarchy.
-- Context inheritance is explicit, and V2 defines how parent and child mailboxes
-  behave.
-- `0.145.0` includes updates to agent roles, model defaults, cold resume, and TUI
+- `multi_agent_v2` is stable and off by default. Enabling it forces V2, though
+  model metadata may already select V2 on its own.
+- V2 trades a flat list of opaque agent IDs for a navigable task tree.
+- Context inheritance is explicit, and parent and child mailboxes have clear
+  rules.
+- `0.145.0` updates agent roles, model defaults, cold resume, and TUI
   navigation.
-- All agents share one working directory and filesystem instead of isolated
-  worktrees.
+- Every agent shares one working directory and filesystem instead of getting
+  isolated worktrees.
 - `max_concurrent_threads_per_session` counts spawned-agent threads across the
   whole session tree.
 
 ## What changed from V1
 
-V2 gives each branch of work a name and a place in the task tree, then defines
-how those branches communicate. The tagged
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_spec.rs">V1 and V2 tool definitions</SourceLink>
-show the difference.
+V2 gives every branch of work a name and a slot in a tree, plus cleaner rules
+for passing messages around. Comparing
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_spec.rs">the V1 and V2 tool definitions</SourceLink>
+makes the shift clear:
 
 | Area             | Agents V1                                            | Agents V2                                                                        |
 | ---------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -50,9 +50,9 @@ show the difference.
 
 ### The V2 task tree
 
-Every V2 spawn requires a lowercase `task_name`. Codex resolves it to a canonical
-path below the spawning agent. A child can spawn another child, and the paths
-preserve that relationship:
+Every V2 spawn needs a lowercase `task_name`, which Codex resolves into a path
+under the parent. Children can spawn their own children, and the paths keep the
+hierarchy readable:
 
 ```mermaid
 flowchart TD
@@ -64,14 +64,15 @@ flowchart TD
   class root focus
 ```
 
-The root can delegate release research, and that agent can pass a focused source
-audit to its own child. The root can still address either one by its canonical
-path, while `list_agents` can narrow the view by path prefix.
+The root can hand release research to `/root/research`, which can hand a narrow
+source check to `/root/research/api`. Root can still message either one by path,
+and `list_agents` filters the tree by prefix.
 
 ### Context forking is explicit
 
-V2 replaces the old context boolean with `fork_turns`. The tagged spawn handler
-accepts three forms:
+V2 replaces the old boolean flag with `fork_turns`. In
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_v2/spawn.rs">`spawn.rs`</SourceLink>,
+it takes three forms:
 
 ```text title="V2 spawn context options"
 fork_turns = "all"   # full history; the default
@@ -79,29 +80,28 @@ fork_turns = "none"  # no conversation history
 fork_turns = "5"     # the five most recent turns
 ```
 
-I can now choose context based on the subtask. A reviewer may need the recent
-design conversation; a repository explorer may only need a precise assignment.
-The
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_v2/spawn.rs">tagged V2 spawn implementation</SourceLink>
-shows the exact parser and its default.
+That lets me size context to the job. A code reviewer benefits from the last few
+turns of design discussion, while a repo scout usually does better with a clean
+slate and a tight prompt.
 
 ### Messages and follow-up work are separate
 
-The two message operations do different jobs:
+The collaboration schema in
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_spec.rs">`multi_agents_spec.rs`</SourceLink>
+splits messaging into two distinct calls:
 
-- `send_message` delivers information without starting a new agent turn.
-- `followup_task` gives an existing agent more work and triggers a turn when it is
+- `send_message` drops information into a mailbox without kicking off a new
+  turn.
+- `followup_task` hands an existing agent more work and wakes it up if it's
   idle.
 
-Agents can wait for mailbox updates, be interrupted, or be listed by task path.
-The
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_spec.rs">tagged collaboration tool schema</SourceLink>
-defines these semantics.
+Agents can also wait on mailbox updates, interrupt another agent, or list the
+tree by path.
 
 ### Roles survive a cold resume
 
-A named role can provide human-facing guidance, a role-specific config layer,
-and nickname candidates:
+A named role can carry a description, a role-specific config file, and nickname
+candidates:
 
 ```toml title="~/.codex/config.toml"
 [agents.researcher]
@@ -110,40 +110,38 @@ config_file = "./agents/researcher.toml"
 nickname_candidates = ["Ada", "Grace"]
 ```
 
-Relative role files resolve from the `config.toml` that defines them. In `0.145.0`,
-cold resume also preserves the selected role configuration when a durable V2 agent
-reloads. The integration test covers role-defined instructions, model, provider,
-reasoning effort, and permissions.
+Relative paths resolve from the `config.toml` that defines them. In `0.145.0`,
 <SourceLink href="https://github.com/openai/codex/pull/33657">PR #33657</SourceLink>
-documents the fix.
+fixed cold resume so a reloaded V2 agent keeps its role's instructions, model,
+provider, reasoning effort, and permissions.
 
 ### Parent-owned V2 child threads are view-only
 
-In the TUI, Codex opens a parent-owned V2 child in view-only mode. I can inspect
-the thread, while its parent handles communication through the V2 tools. Codex
-uses that restriction to enforce thread ownership and preserves drafts and queued
-input while the child is open for inspection.
-<SourceLink href="https://github.com/openai/codex/pull/33841">PR #33841</SourceLink>
-explains the rationale and tests both writable V1 threads and view-only V2 threads.
+In the TUI, Codex opens a parent-owned V2 child thread as read-only, a change
+introduced in
+<SourceLink href="https://github.com/openai/codex/pull/33841">PR #33841</SourceLink>.
+You can watch what the child is doing without accidentally steering it out from
+under its parent, and Codex keeps drafts and queued input intact while you
+inspect it.
 
 ## How to enable Agents V2
 
-One feature flag is enough to force V2:
+One flag forces V2:
 
 ```toml title="~/.codex/config.toml"
 [features]
 multi_agent_v2 = true
 ```
 
-The CLI can write the same setting:
+Or via the CLI:
 
 ```sh title="Enable Agents V2"
 codex features enable multi_agent_v2
 ```
 
-After changing the backend selection, I start a fresh task before testing V2.
-The removed `multi_agent_mode` compatibility flag is a no-op in this release, so
-I leave it unset.
+Start a fresh task after changing the flag so the session picks up the new
+backend. The old `multi_agent_mode` flag was removed and does nothing here, so I
+leave it out.
 
 ### My working configuration
 
@@ -156,36 +154,32 @@ max_concurrent_threads_per_session = 8
 multi_agent_v2 = true
 ```
 
-`agents.enabled = true` is explicit but redundant. The configuration schema says
-multi-agent tools default to enabled, and an enabled V2 flag takes precedence. I
-also do not set `default_subagent_model` or `default_subagent_reasoning_effort`, so
-this configuration does not force every spawned agent onto a particular model or
-effort. Those optional defaults apply only when a spawn does not select a model
-or reasoning effort.
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/config.schema.json">The tagged configuration schema</SourceLink>
-is the authoritative reference for these fields.
+`agents.enabled = true` is technically redundant since
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/config.schema.json">the config schema</SourceLink>
+enables multi-agent tools by default and `multi_agent_v2` takes precedence. I
+also leave `default_subagent_model` and `default_subagent_reasoning_effort`
+unset so my config doesn't pin every child agent to one model or effort level.
+Those defaults only kick in when a spawn doesn't specify its own.
 
 <Callout title="Eight means eight spawned agents" variant="warning">
-  Under `[agents]`, `max_concurrent_threads_per_session` counts spawned-agent threads
-  that are open across the session tree. A value of `8` allows eight spawned-agent
-  threads plus the root: nine open thread slots in total. The setting caps
-  concurrency; it does not ask Codex to fill those slots.
+  Under `[agents]`, `max_concurrent_threads_per_session` counts open
+  spawned-agent threads across the whole tree. Setting `8` allows eight child
+  threads plus the root, nine open slots in total. It's a ceiling, not a target.
 </Callout>
 
-The same schema marks the old `max_depth` setting as V1-only and says V2 ignores
-it. I control V2 fan-out with the concurrency ceiling and clear task boundaries
-instead.
+That same schema marks `max_depth` as V1-only and notes that V2 ignores it, so I
+keep fan-out under control with the concurrency cap and clear task boundaries.
 
 ### Verify the effective state
 
-I check the installed version and the relevant feature rows together:
+I check both the CLI version and the feature table:
 
 ```sh title="Verify Codex and feature state"
 codex --version
 codex features list
 ```
 
-The relevant output on July 22, 2026 was:
+On July 22, 2026 that printed:
 
 ```text title="Relevant local output"
 codex-cli 0.145.0
@@ -194,78 +188,70 @@ multi_agent_v2    stable  true
 multi_agent_mode  removed false
 ```
 
-The available tools provide a second runtime check. `spawn_agent` requires a
-`task_name`, and the session exposes tools such as `send_message`, `followup_task`,
-`list_agents`, and `interrupt_agent`. The feature list shows the configured flags;
-the tool surface shows what the active task can use.
+The session's tool list is the real sanity check. If `spawn_agent` asks for a
+`task_name` and you see `send_message`, `followup_task`, `list_agents`, and
+`interrupt_agent`, the live task is actually running V2.
 
 ## High versus Ultra reasoning
 
-Agents V2 works with both High and Ultra reasoning. At High, I explicitly ask
-Codex to use parallel agents. At Ultra, Codex can delegate proactively, though it
-may keep a small or tightly coupled task with one agent.
+Agents V2 works at both High and Ultra reasoning. At High, I ask Codex directly
+to split work across parallel agents. At Ultra, per
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/app-server/README.md">the app-server protocol docs</SourceLink>,
+Codex can delegate on its own, though it still keeps small or tightly coupled
+changes in one agent. The old `multiAgentMode` setting is deprecated and
+ignored.
 
-The old `multiAgentMode` setting is deprecated and ignored.
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/app-server/README.md">The app-server protocol reference</SourceLink>
-identifies Ultra reasoning as the source of proactive delegation.
-
-At High, a prompt can be as simple as:
+At High, a direct nudge is enough:
 
 ```text title="Explicit delegation at High"
 Use Agents V2 where the work is independent. Delegate source research,
 implementation, and verification, then integrate the result in the root task.
 ```
 
-Clear task boundaries matter more than whether the concurrency ceiling is six or
-eight.
+Drawing clean boundaries between subtasks matters far more than whether your cap
+is six or eight.
 
 ## The shared-workspace caveat
 
-V2 agents share a workspace instead of getting separate worktrees.
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/config/mod.rs">The tagged configuration implementation</SourceLink>
-states that every agent uses the same container, filesystem, and current working
-directory, and sees edits immediately.
+V2 agents don't get separate Git worktrees. As
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/config/mod.rs">`config/mod.rs`</SourceLink>
+spells out, every agent shares the same container, filesystem, and working
+directory, and sees file edits immediately.
 
 <Callout title="Coordinate writers" variant="warning">
-  Two agents editing the same file can still collide. I give agents separate files
-  or read-only investigations, assign one owner per write boundary, and leave final
-  integration and broad verification to the root agent.
+  Two agents editing the same file will still step on each other. I hand each
+  agent separate files or read-only research, assign one writer per area, and
+  keep integration and final checks in the root agent.
 </Callout>
 
-I use Agents V2 to coordinate concurrent work. Task paths, selective context,
-mailboxes, and durable roles make that work easier to track, but I still have to
-split it along safe boundaries.
+Task paths, selective context, mailboxes, and durable roles make parallel work
+much easier to follow, though none of them removes the need to split writes
+cleanly.
 
 ## When I enable V2
 
-I enable V2 for broad repository work when several tasks can proceed
-independently. In `0.145.0`, the feature's `stable` status and the changes to task
-trees, roles, resume, and navigation give me enough reason to test it seriously.
-The explicit task tree is the main improvement for me. Choosing how much history
-each child receives also helps, as does separating information from new work.
+I reach for V2 on broader repo changes where a few pieces can move in parallel.
+Having a real task tree is the biggest upgrade for me, followed by picking how
+much history a child inherits and separating a status message from new work.
 
-I cannot infer speed, cost, or quality improvements from the architecture alone.
-Those claims need measurements on real tasks. I also do not spawn agents merely
-to fill eight slots. For a small change, one capable root agent is often the
-better choice. When research, implementation, tests, and review can proceed
-independently, V2 gives them a clearer coordination structure.
-
-The minimal setup has been enough for my work so far. When I want to force V2, I
-turn on the flag, start a fresh task, and check the exposed tools. I raise the
-concurrency limit only when I can draw clean boundaries between the pieces of
-work.
+Cleaner architecture doesn't automatically mean faster, cheaper, or better
+output, and I haven't benchmarked V2 against V1 on real tasks. I also don't
+spawn subagents just to fill eight slots. For a small edit, one root agent is
+still faster and simpler. When research, implementation, tests, and review can
+actually run independently, V2 gives them structure without making me babysit
+opaque IDs.
 
 ## Sources
 
 - <SourceLink href="https://github.com/openai/codex/releases/tag/rust-v0.145.0">Codex 0.145.0 release notes</SourceLink>
 - <SourceLink href="https://github.com/openai/codex/pull/34383">PR #34383: mark multi-agent V2 as stable</SourceLink>
-- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/features/src/lib.rs">Tagged feature registry</SourceLink>
-- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/config.schema.json">Tagged configuration schema</SourceLink>
-- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/config/mod.rs">Tagged backend selection and V2 guidance</SourceLink>
-- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_spec.rs">Tagged V1 and V2 tool definitions</SourceLink>
-- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_v2/spawn.rs">Tagged V2 spawn and context-fork implementation</SourceLink>
+- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/features/src/lib.rs">Codex `0.145.0` feature registry</SourceLink>
+- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/config.schema.json">Codex `0.145.0` configuration schema</SourceLink>
+- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/config/mod.rs">Codex `0.145.0` backend selection and V2 guidance</SourceLink>
+- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_spec.rs">Codex `0.145.0` V1 and V2 tool definitions</SourceLink>
+- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/tools/handlers/multi_agents_v2/spawn.rs">Codex `0.145.0` V2 spawn and context-fork implementation</SourceLink>
 - <SourceLink href="https://github.com/openai/codex/pull/33550">PR #33550: unify multi-agent settings under `agents`</SourceLink>
 - <SourceLink href="https://github.com/openai/codex/pull/33631">PR #33631: honor configured model defaults</SourceLink>
 - <SourceLink href="https://github.com/openai/codex/pull/33657">PR #33657: restore roles when reloading V2 agents</SourceLink>
 - <SourceLink href="https://github.com/openai/codex/pull/33841">PR #33841: make parent-owned V2 threads read-only</SourceLink>
-- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/app-server/README.md">Tagged app-server protocol reference</SourceLink>
+- <SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/app-server/README.md">Codex `0.145.0` app-server protocol reference</SourceLink>

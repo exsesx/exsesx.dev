@@ -1,48 +1,49 @@
-I replaced Fish with Nushell as my login shell on macOS. Fish was already
-comfortable. It had good completions, vi keybindings, Starship, and the
-abbreviations I use all day. Nu had to keep that feel while giving me a better
-way to work with command output.
+I replaced Fish with Nushell as my login shell on macOS. Fish was already a
+comfortable home, with solid completions, vi keybindings, Starship, and the
+abbreviations I lean on all day. Nu had to match that feel while giving me a
+better way to handle command output.
 
-The switch held up because Nu's data model kept showing up in ordinary commands
-and small scripts. My login shell now points to Nu, while Fish remains installed
-and even supplies a few completions that Nu cannot generate on its own.
+The switch stuck because Nu's data model keeps paying off in ordinary commands
+and small scripts. My login shell points to Nu now, though Fish is still
+installed and even supplies a few completions Nu can't generate yet.
 
 <Callout title="Verified locally" variant="note">
   I checked the examples and configuration in this article on August 11, 2026
   with Nushell `0.114.1` and Fish `4.8.1`. My login shell is
-  `/opt/homebrew/bin/nu`, and macOS resolves the Nushell configuration directory
-  to my Git repository at `~/.config/nushell`.
+  `/opt/homebrew/bin/nu`, and macOS resolves the Nushell config directory to my
+  Git repo at `~/.config/nushell`.
 </Callout>
 
 ## Fish set a high bar
 
-Fish already gave me the parts of an interactive shell that I care about. Its
+Fish already nailed the interactive parts I care about. Its
 <SourceLink href="https://fishshell.com/docs/current/tutorial">autosuggestions, syntax highlighting, and completions</SourceLink>
-worked well, and my configuration added Starship, Atuin history, Zoxide, Mise,
-and custom keybindings. I cached generated integrations to keep startup fast.
+worked out of the box. I added Starship, Atuin history, Zoxide, Mise, and my own
+keybindings on top, and cached the generated init scripts so startup stayed
+snappy.
 
-My Fish config also routed listings through `eza`: `ls` for icons and a useful
-sort order, and `ll` for a Git-aware long view. Those aliases gave me readable
-output, but filtering it meant parsing text or asking another command for a
-machine-readable format.
+My Fish setup also aliased `ls` and `ll` to `eza` for icons, nicer sorting, and
+a Git-aware long view. That output looked great to read, except the moment I
+wanted to filter it, I was back to parsing text or calling a different command
+for JSON.
 
-My Nushell configuration repository dates to August 12, 2025. It stayed an
-experiment until August 3, 2026, when I changed the account login shell and
-committed a larger pass titled `make Nushell viable as a daily shell`. The next
-few days went into completion gaps, startup caches, prompt behavior, and small
-compatibility fixes.
+I started my Nushell config repo on August 12, 2025, and left it as a side
+experiment for almost a year. On August 3, 2026 I finally changed my account
+login shell and pushed a commit titled `make Nushell viable as a daily shell`.
+The next few days went into completion gaps, startup caches, prompt tweaks, and
+small compatibility fixes.
 
 ## Rows I can keep working with
 
 Nu commands pass typed values through
-<SourceLink href="https://www.nushell.sh/book/pipelines.html">pipelines</SourceLink>.
-Those values can include records, lists, tables, dates, durations, and file
-sizes. External commands still emit text or bytes, so familiar Unix pipelines
-continue to work. I can keep working with the structure when a Nu command knows
-the shape of its output.
+<SourceLink href="https://www.nushell.sh/book/pipelines.html">pipelines</SourceLink>
+instead of plain text: records, lists, tables, dates, durations, and file sizes.
+External commands still emit text or bytes, so normal Unix pipes still work.
+When a Nu command knows the shape of its output, I can keep working with the
+columns directly.
 
-`ls` returns a table. I can filter directories, sort on the `modified` column,
-and choose the columns I want without parsing the display:
+`ls` returns a table. Filtering directories, sorting by `modified`, and picking
+two columns takes zero text parsing:
 
 ```nu title="Recent directories"
 ls
@@ -51,12 +52,11 @@ ls
 | select name modified
 ```
 
-My Nu config deliberately keeps the built-in `ls` and `open`. `ls` stays Nu's
-default. I can still run `eza` directly, and `ll` uses it when I want icons and a
-Git-aware view. I am still deciding whether the default `ls` is enough for daily
-use. When I need to keep working with the result, I use its structured rows.
-`open package.json` reads JSON into a record, and the rest of the pipeline works
-on fields:
+I kept Nu's built-in `ls` and `open` untouched. `eza` is still there when I run
+it directly or through `ll` for icons and Git status. I'm still on the fence
+about whether plain Nu `ls` is enough for quick glances, though whenever I want
+to slice the result, its structured rows win immediately. `open package.json`
+turns JSON into a record so the rest of the pipe works on fields:
 
 ```nu title="Package scripts as a table"
 open package.json
@@ -65,17 +65,15 @@ open package.json
 | sort-by name
 ```
 
-Nu has built-in converters for formats including JSON, TOML, YAML, and CSV.
-Each converter expects a value shape compatible with its target format. For the
-formats I use, moving from `from json` to `to toml` feels like choosing an output
-type instead of assembling another text pipeline.
+Nu also ships built-in converters for JSON, TOML, YAML, CSV, and more. Going
+from `from json` to `to toml` feels like picking an output format instead of
+duct-taping another text pipeline together.
 
 ## A CLI table becomes Codex configuration
 
-I was already trying Nushell as my daily shell. The `codex features list`
-example made me appreciate its data model enough to stick with Nushell. Codex
-prints its feature list as aligned text. `detect columns` is the bridge for
-output like that:
+I was already testing Nushell as my daily driver when `codex features list`
+sold me on staying. Codex prints its feature table as aligned plain text, and
+`detect columns` turns that straight into structured rows:
 
 ```nu title="Copy disabled Codex features as TOML"
 ^codex features list
@@ -90,28 +88,28 @@ output like that:
 | pbcopy
 ```
 
-`detect columns` turns the text into rows, `rename` gives the columns useful
-names, and `update` converts `enabled` from text to booleans. `where` keeps
-disabled features in the two stages I asked for. `reduce` builds one record
-whose keys are feature names, and `to toml` produces lines I can paste under
-`[features]` in `~/.codex/config.toml`. `pbcopy` puts that final string on the
-macOS clipboard.
+`detect columns` splits the text into rows, `rename` names the columns, and
+`update` turns `enabled` into real booleans. `where` keeps disabled features in
+the two stages I care about, `reduce` folds them into one record keyed by
+feature name, `to toml` formats lines ready for `[features]` in
+`~/.codex/config.toml`, and `pbcopy` puts the whole block on my clipboard.
 
 <Callout title="Do not enable every Codex feature blindly" variant="warning">
-  I use this pipeline here to demonstrate Nu's data model. Features marked
-  `under development` can be incomplete or change between Codex versions. In my
-  configuration, I inspect the list and enable only the ones I intend to test.
+  This pipeline is here to show off Nu's data model, not as a setup script.
+  Features marked `under development` can be half-baked or change between Codex
+  releases. In practice, I read the list and turn on only what I plan to test.
 </Callout>
 
-<SourceLink href="https://www.nushell.sh/commands/docs/detect_columns.html">`detect columns` guesses structure from layout</SourceLink>,
-so I treat it as an adapter for stable text output. If a CLI offers JSON, I use
-that instead. The rest of the pipeline can then keep the same records and
-filters without depending on column spacing.
+Because
+<SourceLink href="https://www.nushell.sh/commands/docs/detect_columns.html">`detect columns` guesses layout from whitespace</SourceLink>,
+I only reach for it when a CLI has stable columns and no JSON flag. Whenever a
+tool outputs JSON, I parse that instead and keep the rest of the pipeline
+identical without relying on spacing.
 
 ## Parallel updates without output soup
 
 My `update-tools` function updates Homebrew, Mise, Claude, Codex, and my global
-skills from one command:
+skills in one shot:
 
 ```nu title="~/.config/nushell/modules/utilities.nu"
 export def update-tools [] {
@@ -186,66 +184,62 @@ export def update-tools [] {
 }
 ```
 
-The outer list contains records. Each record has a display name and one or more
-command closures. `par-each --threads 5` runs the five job records in parallel,
-while the inner `each` keeps commands inside one job sequential. Homebrew still
-runs cleanup after its upgrade. Mise, Claude, Codex, and Skills do not wait for
-that pair.
+Each job is a record with a label and a list of command closures.
+`par-each --threads 5` runs all five jobs at once, while the inner `each` keeps
+commands inside a single job in order, so Homebrew still runs `cleanup` after
+`upgrade` without making Mise, Claude, Codex, or Skills wait for it.
 
-`o+e>| complete` combines a command's output streams, runs the closure, and
-returns structured results with `stdout` and `exit_code`. The function joins
-each job's output, checks every exit code, and prints one green or red block for
-that job. Blocks can appear in completion order because `par-each` does not keep
-input order unless I ask it to.
+`o+e>| complete` merges stdout and stderr, runs the closure, and hands back a
+record with `stdout` and `exit_code`. From there the function joins each job's
+output, checks every exit code, and prints one clean green or red section per
+tool. Sections show up in completion order since `par-each` doesn't preserve
+input order unless asked.
 
-Fish can run background jobs with `&` and wait for them. Nu makes the bookkeeping
-fit the rest of this function: jobs are records, commands are closures, and
-results have fields. That gives me parallel updates without one long `mise
-upgrade && claude update && codex update` chain or five tools writing into the
-same unreadable stream.
+Sure, Fish can background jobs with `&` and wait on them. In Nu the bookkeeping
+just feels natural because jobs are records, commands are closures, and results
+already have fields. I get parallel updates instead of a slow `&&` chain or five
+updaters writing over each other into unreadable soup.
 
 ## The rest of my terminal came with me
 
-I still use the same `~/.config/starship.toml`. Fish loaded generated output from
-`starship init fish`; Nu loads a cached `starship init nu`. My `$all` prompt,
-colors, Git status, and command duration stayed intact. I kept Atuin, Zoxide,
-Mise, and Carapace through their Nu integrations too.
+I didn't have to rebuild my terminal around Nu. It reads the same
+`~/.config/starship.toml` via a cached `starship init nu`, so my `$all` prompt,
+colors, Git status, and command durations all came along unchanged. Atuin,
+Zoxide, Mise, and Carapace all have Nu integrations too.
 
-Completions needed more work. I use native Nu completions for Git and Claude,
-Carapace as a broad fallback, and small targeted adapters for gaps. Codex and
-Herdr can generate Fish completions but not native Nu completions in the
-versions I use, so my Nu completer routes those files through Fish. Keeping Fish
-installed is useful even after changing the login shell.
+Completions took more tinkering. I use native Nu completions for Git and Claude,
+Carapace as a fallback, and tiny adapters for the leftovers. The versions of
+Codex and Herdr I run generate Fish completions rather than Nu ones, so my Nu
+completer shells out to Fish for those. Even after switching shells, keeping
+Fish installed is genuinely useful.
 
-I write `.nu` files in Neovim. Enabling the
+I edit `.nu` files in Neovim. Turning on the
 <SourceLink href="https://www.lazyvim.org/extras/lang/nushell">LazyVim Nushell extra</SourceLink>
-through `:LazyExtras` configured the Nushell language server and installed the
-`nu` Treesitter parser. The LSP has helped me write functions and catch mistakes
-in closures. Setup took one extra toggle in a Neovim environment I already used.
+through `:LazyExtras` wired up the Nushell language server and the `nu`
+Treesitter parser in one toggle. The LSP catches closure mistakes before I ever
+run the script.
 
 ## I still use jq, yq, rg, and fd
 
-Nushell replaced Fish as my daily shell. I kept the focused command-line tools I
-already trusted. I use `jq` for JSON and `yq` for YAML when their query languages
-are the clearest option or when a command needs to run outside Nu. I use `rg` to
-search file contents and `fd` to find files. `bat` still gives me a
-display-oriented view for files.
+Replacing Fish didn't mean throwing away the CLI tools I already trust. I still
+use `jq` for JSON and `yq` for YAML when their query syntax is clearer or the
+command needs to work outside Nu. I still search contents with `rg`, find files
+with `fd`, and read files in the terminal with `bat`.
 
-I reach for Nu when the shell itself knows the data shape: `ls`, `open`, dates,
-file sizes, or a CLI result I can parse into stable columns. It also fits small
-scripts where I need to filter records, run work in parallel, inspect exit
-codes, and serialize the result.
+Nu earns its spot when the shell itself knows the data shape, as with `ls`,
+`open`, dates, file sizes, or a CLI table I can parse cleanly. It also fits
+small scripts that filter records, run jobs in parallel, check exit codes, and
+serialize output.
 
-Nushell is not POSIX-compatible, and its
+There are real trade-offs. Nushell isn't POSIX-compatible, and its
 <SourceLink href="https://www.nushell.sh/book/default_shell.html">default-shell guide</SourceLink>
-warns that some programs assume a POSIX login shell. External completion
-coverage varies. `detect columns` remains a guess, and I had to build caches and
-adapters around a few tools. Fish stays one command away if I hit a script that
-expects it.
+warns that some tools assume a POSIX login shell. Completion quality varies by
+CLI, `detect columns` is still a heuristic, and I had to build small caches and
+adapters to smooth over rough edges.
 
-I can inspect, filter, and serialize directory listings or CLI tables without
-flattening them into text, and `update-tools` handles the parallel jobs. That is
-enough to keep Nu as my login shell for now. We'll see how it goes.
+Even with those quirks, working with tables and records straight in the shell
+and having `update-tools` run cleanly in parallel is enough to keep Nu as my
+login shell. If a script ever demands Fish, it's one command away.
 
 ## Sources
 

@@ -3,26 +3,25 @@ import raycastSettingsDark from "../../../../public/images/blog/umbra-light-dark
 import umbraPair from "../../../../public/images/blog/umbra-light-dark-wallpapers/umbra-light-dark-pair.webp";
 import umbraPairDark from "../../../../public/images/blog/umbra-light-dark-wallpapers/umbra-light-dark-pair-dark.webp";
 
-Я так давно користувався темною темою, що повернення до світлої на Mac виявилося
-відчутнішою зміною, ніж я очікував. Із програмами все було гаразд, а от робочий
-стіл не давав спокою.
+Я так довго сидів на темній темі, що перемикання Mac назад на світлу відчулося
+набагато різкіше, ніж мало б. Із програмами все було добре. Муляв саме робочий
+стіл.
 
-Шпалери впливають на відчуття від macOS сильніше, ніж я зазвичай помічаю. Я хотів
-вибрати одне зображення для світлої теми, інше для темної й далі не думати про
-це: робочий стіл мав автоматично підлаштовуватися під систему. Мені не потрібна
-зміна за часом чи положенням сонця. Лише пара шпалер.
+Шпалери впливають на сприйняття macOS сильніше, ніж помічаєш, поки вони не
+починають сперечатися з інтерфейсом. Мені потрібна була одна картинка для
+світлої теми й інша для темної, щоб система перемикала їх сама. Без розкладу за
+сонцем і без ротації. Просто пара.
 
 ## Пара, яку я шукав
 
-У Raycast є чудова
-<SourceLink href="https://www.raycast.com/wallpapers">добірка шпалер</SourceLink>.
-Я постійно повертався до двох зображень:
+У Raycast класна
+<SourceLink href="https://www.raycast.com/wallpapers">добірка шпалер</SourceLink>,
+і я постійно повертався до двох файлів:
 <SourceLink href="https://misc-assets.raycast.com/wallpapers/mono_light_distortion_1.heic">`mono_light_distortion_1`</SourceLink>
-і
+та
 <SourceLink href="https://misc-assets.raycast.com/wallpapers/mono_dark_distortion_1.heic">`mono_dark_distortion_1`</SourceLink>.
-Вони пасують одне до одного, і кожне зображення має вдалий контраст для своєї
-теми. Світле не здається вицвілим. Темне не перетворює робочий стіл на яскравий
-прямокутник позаду кожного вікна.
+Вони зроблені як пара, і в обох нормальний контраст для своєї теми. Світла не
+виглядає вицвілою, а темна не світиться зайвим прямокутником позаду вікон.
 
 <Figure
   src={umbraPair}
@@ -36,23 +35,23 @@ import umbraPairDark from "../../../../public/images/blog/umbra-light-dark-wallp
 
 ## Варіанти, які майже підійшли
 
-<SourceLink href="https://equinoxmac.com/">Equinox</SourceLink> уміє створювати
-шпалери macOS, які змінюються разом із темою системи. Для цього достатньо двох
-зображень. Програма безплатна, має відкритий код, а ще підтримує зміну шпалер за
-часом і положенням сонця. Усе це доречно, якщо я хочу зібрати й експортувати
-повноцінні динамічні шпалери. Для мого випадку це було зайвим.
+<SourceLink href="https://equinoxmac.com/">Equinox</SourceLink> уміє збирати
+динамічні шпалери macOS під тему системи з двох зображень. Програма безплатна,
+з відкритим кодом, ще й підтримує зміну за часом і положенням сонця. Якби мені
+треба було зібрати й експортувати повноцінний динамічний `.heic`, Equinox був би
+саме тим. Але щоб просто прив'язати два файли, це вже занадто.
 
-Я вже користувався
-<SourceLink href="https://www.raycast.com/koinzhang/raycast-wallpaper">розширенням Raycast Wallpaper</SourceLink>.
-У ньому рівно дві команди: `Set Raycast Wallpaper` та
-`Auto Switch Raycast Wallpaper`. Обидві мають налаштування
-`Respect System Appearance`. Розширення позначає шпалери з каталогу Raycast як
-світлі або темні й за цими позначками показує лише варіанти для поточної теми
-або звужує список перед випадковим вибором. Поточні
-<SourceLink href="https://github.com/raycast/extensions/blob/main/extensions/raycast-wallpaper/package.json">маніфест</SourceLink>
-та
-<SourceLink href="https://github.com/raycast/extensions/blob/main/extensions/raycast-wallpaper/src/auto-switch-raycast-wallpaper.ts">реалізація автоматичного перемикання</SourceLink>
-не дають закріпити одні вибрані шпалери для світлої теми, а інші для темної.
+У мене вже стояло
+<SourceLink href="https://www.raycast.com/koinzhang/raycast-wallpaper">розширення Raycast Wallpaper</SourceLink>.
+У ньому є дві команди, `Set Raycast Wallpaper` та
+`Auto Switch Raycast Wallpaper`, і в обох є перемикач
+`Respect System Appearance`. Розширення ділить каталог Raycast на світлі й темні
+варіанти, після чого або фільтрує список під поточну тему, або крутить випадкові
+шпалери з потрібної групи. Ні
+<SourceLink href="https://github.com/raycast/extensions/blob/main/extensions/raycast-wallpaper/package.json">маніфест розширення</SourceLink>,
+ні
+<SourceLink href="https://github.com/raycast/extensions/blob/main/extensions/raycast-wallpaper/src/auto-switch-raycast-wallpaper.ts">скрипт автоперемикання</SourceLink>
+не дають закріпити одні конкретні шпалери за світлою темою й одні за темною.
 
 <Figure
   src={raycastSettings}
@@ -69,45 +68,43 @@ import umbraPairDark from "../../../../public/images/blog/umbra-light-dark-wallp
   frame="intrinsic"
 />
 
-Я міг би скласти з цих команд власну схему, але тоді мені довелося б підтримувати
-її заради налаштування на два кліки.
+Можна було б накрутити обхідний скрипт поверх цих команд, але тоді довелося б
+підтримувати саморобний костиль заради налаштування на два кліки.
 
 ## Umbra виявилася саме тим, що треба
 
-<SourceLink href="https://replay.software/umbra">Umbra</SourceLink> працює саме
-так, як я й уявляв це налаштування: одні шпалери для світлої теми, інші для
-темної. Я додаю два зображення, а Umbra перемикає їх разом із темою macOS. Темну
-тему також можна перемикати з рядка меню.
+В <SourceLink href="https://replay.software/umbra">Umbra</SourceLink> все
+влаштовано саме так, як я й хотів. Один слот для світлої теми, один для темної.
+Перетягуєш два файли, і Umbra сама перемикає їх слідом за macOS. Темну тему
+можна перемикати і з рядка меню.
 
-Я продовжив користуватися Umbra завдяки простому налаштуванню. Програма також
-підтримує окремі шпалери для різних дисплеїв і працює з HEIC. Я можу не чіпати
-ці можливості й обмежитися своєю парою. Replay пропонує Umbra за моделлю "плати,
-скільки хочеш".
+Саме за цю простоту я її й залишив. Окремі шпалери для різних моніторів і
+підтримка HEIC теж є, але мені навіть не треба в них лізти, щоб моя пара
+працювала. Replay продає Umbra за принципом "плати, скільки хочеш".
 
 ## Короткий відступ про Replay
 
-Ще до Umbra я користувався іншою програмою Replay:
-<SourceLink href="https://replay.software/echo">Echo</SourceLink>, клієнтом SSH і
-Mosh для iPhone та iPad. Тепер відкриваю Echo рідше, бо
-<SourceLink href="https://openai.com/index/work-with-codex-from-anywhere/">за роботою Codex можна стежити з мобільного застосунку ChatGPT</SourceLink>,
-а в Claude є
+Ще до Umbra я користувався іншою програмою Replay під назвою
+<SourceLink href="https://replay.software/echo">Echo</SourceLink>, клієнтом SSH
+і Mosh для iPhone та iPad. Зараз відкриваю її рідше, бо
+<SourceLink href="https://openai.com/index/work-with-codex-from-anywhere/">за роботою Codex можна стежити з мобільного ChatGPT</SourceLink>,
+а в Claude з'явився
 <SourceLink href="https://www.anthropic.com/news/finance-agents">Dispatch</SourceLink>.
-Та Echo мені досі подобається: у неї зручний мобільний інтерфейс для SSH і Mosh,
-хоча інтерфейс такого типу легко зробити незручним.
+Але повага залишилася. Зробити SSH і Mosh зручними на екрані телефона напрочуд
+легко зіпсувати, а Echo це вдалося.
 
-Umbra теж розв'язує одне конкретне завдання. Я керую темами в macOS як раніше, а
-програма додає пару шпалер, якої мені бракувало.
+У Umbra такий самий вузький фокус. Вона не чіпає те, як я керую темами в macOS,
+і просто додає пару шпалер, якої мені бракувало.
 
 ## Чому для мене важлива така дрібниця
 
-Я годинами дивлюся на macOS, а робочий стіл видно навколо багатьох вікон. Він
-впливає на контраст навколо них, і я часто бачу його, коли перемикаюся між
-завданнями.
+Я дивлюся в macOS годинами, і робочий стіл постійно визирає з-за вікон. Щоразу,
+коли я перемикаюся між задачами, він міняє контраст по їхніх краях.
 
-Я люблю маленькі утиліти, з якими можу налаштувати ОС під себе без нового
-ритуалу. Тепер Umbra перемикає ці дві шпалери Raycast на моєму Mac. Світла тема
-нарешті відчувається цілісною, а не тимчасовим режимом, який я вимкну за десять
-хвилин.
+Люблю маленькі програми, які дають налаштувати Mac під себе й не перетворюються
+на ще одну звичку для обслуговування. Тепер обидві шпалери Raycast сидять в
+Umbra, і світла тема нарешті відчувається повноцінною, а не коротким
+експериментом, який я вимкну за десять хвилин.
 
 ## Джерела
 

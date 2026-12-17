@@ -3,42 +3,42 @@ import finalSimulatorPassDark from "../../../../public/images/blog/safari-26-inv
 import safariWebInspector from "../../../../public/images/blog/safari-26-invisible-tint-sampler/safari-web-inspector.webp";
 import safariWebInspectorDark from "../../../../public/images/blog/safari-26-invisible-tint-sampler/safari-web-inspector-dark.webp";
 
-The page was already dark. Safari was not.
+The page was dark. Safari wasn't.
 
-Its translucent controls stayed pale around the site, then flashed again when I
-closed the table of contents drawer or changed the theme. The page itself was
-correct. The browser chrome made the whole transition feel broken.
+Its translucent bars stayed pale around the site, then flashed pale again
+whenever I closed the table of contents drawer or toggled the theme. The page
+itself looked right, yet the browser chrome made every transition look broken.
 
-I first treated this as a `theme-color` problem. Then I tried coloring the
-document, the body, the fixed header, and a separate 11px strip at the top of the
-viewport. That strip finally made Safari use the right color, but it also became
-an annoyingly solid piece of the page. Moving it completely off-screen stopped
-the tinting. Making it transparent was no more reliable.
+At first I assumed it was a `theme-color` bug. Then I tried coloring `html`,
+`body`, the fixed header, and an 11px strip pinned to the top of the viewport.
+That strip finally gave Safari the color I wanted, except it sat there as a
+solid bar painted over my page. Pushing it off-screen killed the tint. Making it
+transparent broke it just as reliably.
 
-The version that survived theme changes, drawers, scrolling, and orientation
-changes is stranger: an empty fixed element with a real background color,
-clipped to text that does not exist.
+The version that finally held up across theme toggles, drawers, scrolling, and
+rotations is much weirder. It's an empty fixed `div` with a real background
+color, clipped to text that isn't there.
 
 <Callout title="Verified on Safari 26" variant="note">
   I tested the final version on July 25, 2026 in Safari on an iPhone 17 Pro
-  Simulator running iOS 26.5, including portrait and both landscape directions.
-  I also tested the preview branch on a real iPhone. Chrome desktop and its
-  responsive mobile view received a separate regression pass.
+  Simulator running iOS 26.5, in portrait and both landscape orientations, then
+  checked the preview branch on a real iPhone. Desktop Chrome and its mobile
+  viewport got a separate regression pass.
 </Callout>
 
 ## Weeks spent on an 11px box
 
-This did not start on July 25. I first worked through Safari 26 tinting on June
-6 in
-<SourceLink href="https://github.com/exsesx/exsesx.dev/pull/7">pull request 7</SourceLink>.
-That investigation found the fixed header as Safari's top color source and used
-a 44px solid band to fill the status-bar area. On June 10 I narrowed the
-empirical floor to 11px. It looked like the problem was finally contained.
+This didn't start on July 25. I first dug into Safari 26 tinting on June 6 in
+<SourceLink href="https://github.com/exsesx/exsesx.dev/pull/7">pull request 7</SourceLink>,
+where I traced the top color to my fixed header and put a 44px solid band behind
+the status bar. On June 10 I got that height down to 11px by trial and error. I
+thought I was done.
 
-The table of contents drawer proved otherwise. Closing it could make Safari lose
-the tint, and the 11px band was still a real painted element. On July 25 I
-started the final debugging session with the drawer failure reproduced at 16:26.
-The final Simulator capture was at 21:21, almost five hours later.
+Then the table of contents drawer broke it. Closing the drawer could make Safari
+drop the tint, and that 11px band was still a visible rectangle sitting on top
+of the site. On July 25 I sat down to kill it for good and reproduced the drawer
+bug at 16:26. The final Simulator capture landed at 21:21, almost five hours
+later.
 
 <Figure
   src={finalSimulatorPass}
@@ -49,77 +49,67 @@ The final Simulator capture was at 21:21, almost five hours later.
   frame="intrinsic"
 />
 
-By then I was fed up with this bug. Each version could look fixed until a theme
-switch, drawer close, or orientation change exposed another weak assumption.
-The solid band was the most irritating false win. Safari got the color it
-wanted, but readers got an element they should never have had to see.
-
-The work from the first recorded investigation to the invisible sampler
-stretched across weeks.
+By that point I was thoroughly sick of this bug. Every fix looked solid until a
+theme switch, a closed drawer, or rotating the phone broke another assumption.
+The visible band annoyed me the most. Safari got the tint it wanted, and readers
+got an ugly bar nobody asked for.
 
 ## Safari sampled the viewport edge
 
-The HTML standard describes
-<SourceLink href="https://html.spec.whatwg.org/multipage/semantics.html#meta-theme-color">`theme-color` as a suggested color</SourceLink>
-for the page's surrounding UI. It is still useful metadata, and I kept it as a
-fallback. It was not enough to control the Liquid Glass area around a fixed page
-surface in my Safari 26 tests.
+The HTML spec calls
+<SourceLink href="https://html.spec.whatwg.org/multipage/semantics.html#meta-theme-color">`theme-color` a suggested color</SourceLink>
+for the surrounding browser UI. I kept it as a fallback, though in Safari 26 it
+wasn't enough to drive the Liquid Glass chrome once a fixed element touched the
+viewport edge.
 
 In
 <SourceLink href="https://bugs.webkit.org/show_bug.cgi?id=301756">WebKit bug 301756</SourceLink>,
-WebKit engineer Wenson Hsieh explains the intended behavior: Safari extends a
-solid color near an obscured viewport edge when a `fixed` or `sticky` element is
-attached there.
-Without that extension, scrolling could reveal a gap between the page surface
-and Safari's controls. The softer blur on iPhone makes the gap especially
-obvious.
+WebKit engineer Wenson Hsieh explains why Safari behaves this way. When a
+`fixed` or `sticky` element sits against an obscured viewport edge, Safari
+extends its solid color into the browser chrome so scrolling doesn't expose a
+gap behind the bars. The softer blur on iPhone makes any mismatch stand out
+immediately.
 
-This also explains why overlays made the bug look random. A drawer, dialog, or
-popover can introduce a new fixed surface above the header. Bug
-<SourceLink href="https://bugs.webkit.org/show_bug.cgi?id=302272">302272</SourceLink>
-reported that showing a fixed overlay changed the top and bottom tint to the
-overlay's background. WebKit marked it as a duplicate of
-<SourceLink href="https://bugs.webkit.org/show_bug.cgi?id=300965">bug 300965</SourceLink>,
-which covered backdrop colors around modal dialogs. The
-<SourceLink href="https://github.com/WebKit/WebKit/commit/2ae949b78743">landed fix and its tests</SourceLink>
-explicitly sample the fixed-container edge before opening a dialog, while it is
+That also explained why overlays made the bug feel random. Opening a drawer,
+dialog, or popover puts a new fixed layer on top of the header.
+<SourceLink href="https://bugs.webkit.org/show_bug.cgi?id=302272">Bug 302272</SourceLink>
+reported fixed overlays hijacking the top and bottom tint; WebKit duped it to
+<SourceLink href="https://bugs.webkit.org/show_bug.cgi?id=300965">bug 300965</SourceLink>
+on modal dialog backdrops, and the
+<SourceLink href="https://github.com/WebKit/WebKit/commit/2ae949b78743">fix and its tests</SourceLink>
+explicitly sample the fixed-container edge before opening a dialog, while it's
 open, and after it closes.
-
-Safari determined the tint from the page surface at the viewport edge.
 
 ## The fixes that almost worked
 
-Each failed version helped me rule out one wrong assumption.
+| Attempt                                         | What happened                                                              |
+| ----------------------------------------------- | -------------------------------------------------------------------------- |
+| Update `theme-color`, `html`, and `body`        | Worked on load, ignored once Safari picked a fixed edge element            |
+| Reuse the visual header                         | Worked until a drawer or another fixed layer sat in front of it            |
+| Add a colored 44px, then 11px strip             | Reliable tint, visibly solid bar at the top of the page                    |
+| Move the strip to `top: -9px`                   | Still left two painted pixels                                              |
+| Move all 11px off-screen                        | Dropped it from Safari's edge sample too                                   |
+| Use `opacity: 0` or transparent paint           | Either became ineligible or failed to replace the previously sampled color |
+| Mount and unmount a helper around drawer events | Added timing and lifecycle state without catching every recomputation      |
 
-| Attempt                                         | What happened                                                                 |
-| ----------------------------------------------- | ----------------------------------------------------------------------------- |
-| Update `theme-color`, `html`, and `body`        | Correct at load, but not authoritative once Safari chose a fixed edge surface |
-| Reuse the visual header                         | Worked until a drawer or another fixed layer became the frontmost hit         |
-| Add a colored 44px, then 11px strip             | Reliable tint, visibly solid at the top of the page                           |
-| Move the strip to `top: -9px`                   | Left two painted pixels                                                       |
-| Move all 11px off-screen                        | Removed it from Safari's edge sample too                                      |
-| Use `opacity: 0` or transparent paint           | Either became ineligible or failed to replace the previously sampled color    |
-| Mount and unmount a helper around drawer events | Added timing and lifecycle state without solving every recomputation          |
-
-The two field reports that helped most were
+Two write-ups saved me a lot of guessing:
 <SourceLink href="https://jahir.dev/blog/safari-toolbar">Jahir Fiquitiva's Safari toolbar experiments</SourceLink>
 and
 <SourceLink href="https://1ar.io/updates/safari-26-liquid-glass-web/">Pavel Larionov's Safari 26 notes</SourceLink>.
-They independently connected the tint to fixed edge geometry and the roughly
-11px threshold. Some details vary between Safari builds, though. In particular,
-current WebKit source rejects zero-opacity renderers, so I did not treat an
-`opacity: 0` result from an earlier build as a stable contract.
+Both independently linked the tint to fixed edge geometry and the 11px cutoff.
+Details still shift between builds, though. Current WebKit source rejects
+zero-opacity renderers outright, so I didn't want to bet on an `opacity: 0`
+trick that worked in an older beta.
 
-After those tests, I had one question: could WebKit see an opaque background
-color while the page painted no visible pixels?
+That left me with one question. Could WebKit read an opaque background color
+from an element that paints zero visible pixels?
 
 ## The Simulator made the loop bearable
 
-Safari in the macOS Simulator loaded `localhost:3000`, and Safari Web Inspector
-attached to that exact page. I could edit the CSS, refresh, inspect computed
-styles, switch the theme, open and close the drawer, and rotate the simulated
-phone without deploying every CSS guess to Vercel or leaving the local
-development loop.
+Safari inside the macOS Simulator loaded `localhost:3000`, and macOS Safari Web
+Inspector attached straight to it. I could tweak CSS, reload, inspect computed
+styles, toggle the theme, open and close the drawer, and rotate the simulated
+iPhone without waiting on a Vercel preview deploy for every guess.
 
 <Figure
   src={safariWebInspector}
@@ -130,45 +120,42 @@ development loop.
   frame="intrinsic"
 />
 
-I used the Simulator to filter out bad ideas, then pushed a preview once a
-version survived the full local matrix. I still used a real iPhone for the final
-check. This was much faster than deploying, testing, adjusting, and redeploying
-after every CSS guess.
+I burned through bad ideas locally in the Simulator, then pushed a preview
+branch and checked it on my actual iPhone once a version passed the full matrix.
 
 ## What WebKit checks at the edge
 
-I found the answer in `LocalFrameView::fixedContainerEdges`. I traced the current
-implementation at a pinned WebKit revision rather than guessing from screenshots.
+I stopped guessing from screenshots and read `LocalFrameView::fixedContainerEdges`
+in WebKit's source.
 
-For each obscured viewport edge, WebKit constructs a narrow probe, contracts it
-slightly, and hit-tests near its midpoint. It then inspects the frontmost
-viewport-constrained renderer that reaches that edge. The
+For each obscured viewport edge, WebKit builds a narrow probe, insets it
+slightly, and hit-tests near the midpoint to grab the frontmost
+viewport-constrained renderer touching that edge. You can see that ordering in
+the
 <SourceLink href="https://github.com/WebKit/WebKit/blob/0b1757694dabeeb50887ecb95dc800f36ebddf79/Source/WebCore/page/LocalFrameView.cpp#L2293-L2313">edge setup</SourceLink>
 and
-<SourceLink href="https://github.com/WebKit/WebKit/blob/0b1757694dabeeb50887ecb95dc800f36ebddf79/Source/WebCore/page/LocalFrameView.cpp#L2486-L2508">hit-test path</SourceLink>
-make that ordering important.
+<SourceLink href="https://github.com/WebKit/WebKit/blob/0b1757694dabeeb50887ecb95dc800f36ebddf79/Source/WebCore/page/LocalFrameView.cpp#L2486-L2508">hit-test path</SourceLink>.
 
-The candidate classifier then checks that:
+From there, the classifier checks four things:
 
-- it must be `fixed` or `sticky` and connected to the viewport edge;
-- it cannot be hidden or fully transparent;
-- a horizontal candidate must cover at least 90 percent of the viewport width;
-- WebKit needs a usable, sufficiently solid background color.
+- it has to be `fixed` or `sticky` and touch the viewport edge;
+- it can't be hidden or fully transparent;
+- a horizontal element has to span at least 90 percent of the viewport width;
+- it needs an opaque enough background color.
 
-The 11px value comes from the direct computed-color shortcut, not basic hit-test
-eligibility. `primaryBackgroundColorForRenderer` declines that shortcut when
-either border-box dimension is 10px or less. WebKit can then try rendered pixels
-or a prior edge color, which is a poor fit for a deliberately paintless box.
-The
+That mysterious 11px threshold comes from the computed-color shortcut in
+`primaryBackgroundColorForRenderer`, which skips the shortcut if either
+border-box dimension is 10px or less, as shown in the
 <SourceLink href="https://github.com/WebKit/WebKit/blob/0b1757694dabeeb50887ecb95dc800f36ebddf79/Source/WebCore/page/LocalFrameView.cpp#L2396-L2415">10px cutoff</SourceLink>
 and
-<SourceLink href="https://github.com/WebKit/WebKit/blob/0b1757694dabeeb50887ecb95dc800f36ebddf79/Source/WebCore/page/LocalFrameView.cpp#L2417-L2482">candidate checks</SourceLink>
-explain the trial-and-error result. Eleven pixels is not a safe-area inset or a
-visual spacing choice. It is the smallest integer CSS height above the cutoff.
+<SourceLink href="https://github.com/WebKit/WebKit/blob/0b1757694dabeeb50887ecb95dc800f36ebddf79/Source/WebCore/page/LocalFrameView.cpp#L2417-L2482">candidate checks</SourceLink>.
+When it skips that shortcut, WebKit falls back to rendered pixels or an old edge
+color, which kills a paintless box. Eleven pixels has nothing to do with safe
+areas. It's just the smallest integer CSS height above 10px.
 
-WebKit gets the color and paints the background through separate code paths. The
-edge sampler reads the renderer's computed `background-color`. Normal page
-painting applies background clipping later.
+Here's the loophole. WebKit samples the color and paints the background on two
+separate paths. The edge sampler reads the renderer's computed
+`background-color`, while normal page painting applies `background-clip` later.
 
 ```mermaid
 flowchart TD
@@ -184,7 +171,7 @@ emptyClip --> paintless["No visible page pixels"]
 
 ## The empty text clip
 
-The sampler is an empty `div` mounted before the visual header:
+The sampler is an empty `div` mounted right before the visual header:
 
 ```tsx title="Header.tsx"
 <div
@@ -194,7 +181,7 @@ The sampler is an empty `div` mounted before the visual header:
 />
 ```
 
-Its mobile WebKit styles are:
+And its mobile WebKit styles:
 
 ```css title="globals.css"
 .safari-chrome-sample {
@@ -227,35 +214,28 @@ Its mobile WebKit styles are:
 }
 ```
 
-`background-clip: text` does not change the computed background color to
-transparent. It only changes where the background is painted. Because the
-element contains no text, there are no glyphs to form a paint mask. The element
-keeps its full 11px border box and its opaque computed color, but contributes no
-visible colored pixels.
+`background-clip: text` doesn't turn the computed background color transparent.
+It only clips where the painter draws it. Because the `div` is empty, there are
+no glyphs to mask onto. WebKit sees an 11px border box with an opaque computed
+background color, and the
+<SourceLink href="https://github.com/WebKit/WebKit/blob/0b1757694dabeeb50887ecb95dc800f36ebddf79/Source/WebCore/rendering/BackgroundPainter.cpp#L383-L450">background painter</SourceLink>
+draws nothing at all.
 
-The
-<SourceLink href="https://github.com/WebKit/WebKit/blob/0b1757694dabeeb50887ecb95dc800f36ebddf79/Source/WebCore/rendering/BackgroundPainter.cpp#L383-L450">WebKit background painter</SourceLink>
-handles text clipping separately from the fixed-edge eligibility code. I use
-that separation in the sampler.
+The max `z-index` keeps the sampler in front of drawers and dialogs so overlays
+stop hijacking the top edge. `pointer-events: none` keeps taps passing through,
+and `aria-hidden="true"` on an empty node hides it from screen readers.
 
-The empty text clip leaves no visible pixels. The huge `z-index` keeps the empty
-sampler as the frontmost edge hit even while a drawer or dialog is open.
-`pointer-events: none` keeps it out of interaction, while `aria-hidden` and the
-empty DOM node keep it out of the accessibility experience.
-
-The height stays at zero outside coarse-touch WebKit. That leaves desktop
-layouts and Chrome responsive mode unchanged. Other browsers can parse the base
-rule, but there is no painted content and no mobile sampler box for them to lay
-out.
+Outside coarse-touch WebKit, the height stays at `0`, so desktop browsers and
+Chrome's mobile viewport don't lay out or paint a mobile sampler box.
 
 ## Why the 11px to 12px pulse remains
 
-Changing the CSS variable updated the sampler's computed color, but Safari 26
-did not always recompute its cached fixed edge. This was easiest to reproduce
-after closing the drawer or switching directly between light and dark themes.
+Updating the CSS variable changed the sampler's computed color right away, yet
+Safari 26 didn't always recompute its cached edge color. Closing the drawer or
+flipping straight between light and dark mode triggered it most often.
 
-The theme bootstrap therefore changes the candidate's geometry for one painted
-frame:
+To nudge Safari into re-sampling, the theme bootstrap bumps the sampler's height
+for one painted frame:
 
 ```ts title="no-flash-script.ts"
 function refreshSafariChromeSample() {
@@ -271,25 +251,22 @@ function refreshSafariChromeSample() {
 }
 ```
 
-The data attribute raises the invisible box from 11px to 12px. Two animation
-frames ensure that Safari presents the changed geometry before it returns to
-11px. The box stays paintless at both sizes.
+The data attribute nudges the invisible box from 11px to 12px, and waiting two
+animation frames makes sure Safari actually presents the 12px frame before it
+drops back to 11px. Both sizes stay completely invisible.
 
-I call that refresh after applying a theme, on system appearance changes, after
-cross-tab storage updates, and on `pageshow`. The no-flash script also sets the
-resolved color on the root before the body and fixed header are parsed. That
-prevents the document from starting in the light color while a saved dark theme
-loads.
-
-The
+I run that refresh after theme changes, system appearance updates, cross-tab
+storage syncs, and `pageshow`. The no-flash script also writes the resolved
+color onto the root element before `body` and the header parse, so a saved dark
+theme doesn't start out flashing light. Both the
 <SourceLink href="https://github.com/exsesx/exsesx.dev/blob/78400f789695141ad5c565def068b5eee4a219d4/src/styles/globals.css#L603-L652">sampler CSS</SourceLink>
-and
+and the
 <SourceLink href="https://github.com/exsesx/exsesx.dev/blob/78400f789695141ad5c565def068b5eee4a219d4/src/lib/no-flash-script.ts#L1-L65">theme bootstrap</SourceLink>
-are both pinned to the real-device-tested commit.
+are pinned to the commit I tested on my iPhone.
 
 ## What I tested
 
-The final pass covered the transitions that had broken earlier versions:
+The final pass walked through every transition that broke earlier attempts:
 
 - load in both light and dark themes;
 - switch light to dark and dark to light;
@@ -300,18 +277,15 @@ The final pass covered the transitions that had broken earlier versions:
 - inspect desktop Chrome and Chrome responsive mode for layout regressions;
 - test the preview branch on a real iPhone.
 
-This does not turn an internal WebKit heuristic into a public browser API.
-Safari can change the probe geometry, thresholds, or paint ordering later. The
-sampler therefore has a few deliberate maintenance rules: keep it empty, keep
-its dimensions above the current cutoff, do not add borders, shadows, pseudo
-content, or transitions, and retain `theme-color` as the standards-based
-fallback.
+None of this is a public browser API. Safari can change its probe geometry, the
+10px cutoff, or paint ordering in any future release. To avoid breaking it
+myself, I follow a few strict rules on the sampler element: leave it empty, keep
+its height above 10px, never add borders, shadows, pseudo-elements, or
+transitions, and keep `theme-color` around as the standards fallback.
 
-I still call this a hack because it relies on a private browser heuristic and
-separate paths for style inspection and painting. Users cannot see the sampler,
-and Safari now keeps the tint consistent through every state that broke the
-earlier versions. After weeks of iteration and almost five hours in the final
-session, I am satisfied with that result.
+I still call it a hack, because it leans on an internal WebKit heuristic and the
+split between style inspection and painting. Readers can't see it, and Safari
+finally holds the right tint through every state that used to break it.
 
 ## Sources
 

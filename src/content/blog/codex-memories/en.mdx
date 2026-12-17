@@ -1,31 +1,31 @@
-I used <SourceLink href="https://cmem.ai/">`claude-mem`</SourceLink> because it removed a dull ritual from coding sessions:
-explaining the last session before starting the next one. Its hooks made memory
-feel immediate. I liked that continuity, but I did not like keeping a Claude
-subscription in the loop when most of my work now happens in Codex through my
-ChatGPT plan.
+I used <SourceLink href="https://cmem.ai/">`claude-mem`</SourceLink> because it
+killed a boring habit at the start of every coding session, where I had to
+re-explain what happened in the last one. Its hooks made recall feel instant. I
+liked having that continuity, just not paying for a Claude subscription on the
+side when most of my coding now runs in Codex on my ChatGPT plan.
 
-Codex Memories cannot replace `claude-mem` turn for turn because it works on a
-slower schedule. It does not save an observation after every turn. Once an
-earlier task has been idle long enough, Codex can extract useful material during
-a later root-session startup and then attempt to consolidate it into local
-Markdown. I use that memory for recall and keep mandatory rules in `AGENTS.md`
-and checked-in documentation.
-<SourceLink href="https://learn.chatgpt.com/docs/customization/memories">OpenAI's Memories documentation</SourceLink>
-draws the same boundary, and the
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/memories/README.md">tagged pipeline documentation</SourceLink>
-describes the two background phases.
+Codex Memories isn't a turn-by-turn replacement for `claude-mem` because it runs
+on a much slower clock. Instead of logging an observation after every message,
+Codex waits until an older task has been idle for a while, extracts memories
+during a later root-session startup, and tries to consolidate them into local
+Markdown files, as described in
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/memories/README.md">the two-phase pipeline docs</SourceLink>.
+I use that for loose recall and keep hard rules in `AGENTS.md` and checked-in
+repo docs, the same boundary
+<SourceLink href="https://learn.chatgpt.com/docs/customization/memories">OpenAI's Memories docs</SourceLink>
+recommend.
 
 <Callout title="Verified locally" variant="note">
-  I verified this article on July 23, 2026 with Codex CLI `0.145.0`. The
-  `memories` feature reported `stable` and `true`. In this task I used the native
-  `memories.list`, `memories.search`, and `memories.read` tools against my local
-  store. The values and source links below describe that version on that date.
+  I verified this setup on July 23, 2026 on Codex CLI `0.145.0`, where the
+  `memories` feature reported `stable` and `true`. While writing, I ran the
+  native `memories.list`, `memories.search`, and `memories.read` tools against
+  my local store. Source links below are pinned to `rust-v0.145.0`.
 </Callout>
 
 ## How the local memory pipeline works
 
-In Codex, a rollout is a saved task or thread, not an individual message. The
-memory pipeline runs asynchronously during a later root-session startup:
+In Codex, a "rollout" means a whole saved task or thread. The memory pipeline
+runs in the background when you start a later root session:
 
 ```mermaid
 flowchart TD
@@ -38,32 +38,31 @@ flowchart TD
   gate --> skip["Skip this pass"]
 ```
 
-Phase 1 selects recent tasks once they have been idle long enough and no other
-worker has claimed them. For each useful task, the model produces a detailed raw
-memory, a compact rollout summary, and optionally a short slug. Codex redacts
-secrets from those generated fields and saves the result in its state database.
+Phase 1 picks up recent tasks once they've been idle long enough and no other
+worker has claimed them. For each useful task, the model writes a detailed raw
+memory, a short rollout summary, and optionally a slug. Codex redacts secrets
+from those fields and saves the row in its state database.
 
-Phase 2 selects eligible outputs ranked by prior use and recency, then refreshes
-the files under `$CODEX_HOME/memories/`, which is `~/.codex/memories/` by default.
-On my machine the main workspace currently contains `MEMORY.md`,
-`memory_summary.md`, `raw_memories.md`, `rollout_summaries/`, and `skills/`. Codex
-generates and manages that state. I inspect the directory when I need to trace a
-recalled detail, but I do not hand-edit it during ordinary work.
+Phase 2 ranks eligible outputs by prior use and recency, then refreshes the
+files under `$CODEX_HOME/memories/`, which defaults to `~/.codex/memories/`. On
+my Mac that directory holds `MEMORY.md`, `memory_summary.md`, `raw_memories.md`,
+`rollout_summaries/`, and `skills/`. Codex owns those files. I open them when I
+want to check where a recalled detail came from, though I leave them alone
+during normal work.
 
-A successful extraction may not trigger consolidation during the same startup.
-Phase 2 has its own coordination, retry, and cooldown checks, so a startup can
-finish Phase 1 and skip consolidation.
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/memories/write/src/phase2.rs">The tagged Phase 2 implementation</SourceLink>
-contains those checks.
+Finishing Phase 1 doesn't guarantee Phase 2 runs in the same startup. Because
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/memories/write/src/phase2.rs">`phase2.rs`</SourceLink>
+enforces its own coordination, retry, and cooldown checks, a startup can extract
+new memories and skip consolidation for now.
 
-I kept the tagged six-hour idle default. It lets memories become eligible sooner,
-although a comment in the tagged configuration source recommends more than 12
-hours when avoiding premature extraction matters more. Memory from a finished
-session may still be unavailable in the next session I open five minutes later.
+I stuck with the six-hour idle default so memories show up sooner, even though a
+comment in the config source suggests waiting over 12 hours if you'd rather
+avoid extracting half-finished work. Either way, don't expect a session you
+closed five minutes ago to appear in your next one.
 
 ## My exact configuration
 
-This is the memory section in my global `~/.codex/config.toml`:
+Here's the memory block in my global `~/.codex/config.toml`:
 
 ```toml title="~/.codex/config.toml"
 [features]
@@ -81,14 +80,12 @@ max_rollouts_per_startup = 8
 max_unused_days = 90
 ```
 
-The feature flag turns the system on. `generate_memories` allows new tasks to
-become inputs for later extraction, while `use_memories` allows Codex to inject
-existing memory into future tasks. I keep both lines explicit even though they
-default to `true` in `0.145.0`.
+The feature flag turns the pipeline on. `generate_memories` lets completed tasks
+feed extraction, and `use_memories` lets Codex inject existing memory into new
+tasks. Both default to `true` in `0.145.0`, though I like writing them out.
 
-I leave `extract_model` and `consolidation_model` unset. Codex can choose the
-models intended for those jobs, and I have no measurement showing that an
-override would improve my memories.
+I leave `extract_model` and `consolidation_model` unset so Codex picks its own
+models. I have zero evidence that overriding them makes my memories any better.
 
 ### Defaults versus my values
 
@@ -97,82 +94,78 @@ override would improve my memories.
 | `dedicated_tools`                  | `false`           | `true`  | Expose native list, search, read, and note tools         |
 | `disable_on_external_context`      | `false`           | `false` | Keep MCP, web, and tool-search sessions eligible         |
 | `min_rate_limit_remaining_percent` | `25`              | `10`    | Skip fewer background passes when quota is still usable  |
-| `min_rollout_idle_hours`           | `6`               | `6`     | Keep the tagged default and accept earlier extraction    |
+| `min_rollout_idle_hours`           | `6`               | `6`     | Keep the `0.145.0` default and accept earlier extraction |
 | `max_rollout_age_days`             | `10`              | `30`    | Give an unprocessed task more time to enter the pipeline |
 | `max_rollouts_per_startup`         | `2`               | `8`     | Let one startup pass claim up to eight candidates        |
-| `max_unused_days`                  | `30`              | `90`    | Retain context for projects I revisit monthly            |
+| `max_unused_days`                  | `30`              | `90`    | Keep context for projects I only touch once a month      |
 
-The
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/config/src/types.rs">tagged `0.145.0` configuration source</SourceLink>
-defines those defaults. The
-<SourceLink href="https://learn.chatgpt.com/docs/config-file/config-reference">current configuration reference</SourceLink>
-now says `30` days and `16` rollouts for two of the same fields, rather than
-`10` and `2`. I treat defaults as versioned behavior and pin the values that
-matter to me. If I upgrade Codex, I check the installed version and the current
-reference again.
+Those defaults come straight from
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/config/src/types.rs">the `0.145.0` config types</SourceLink>,
+while
+<SourceLink href="https://learn.chatgpt.com/docs/config-file/config-reference">OpenAI's live config reference</SourceLink>
+already lists `30` days and `16` rollouts instead of `10` and `2`. Defaults
+drift across releases, so I pin the numbers I care about and re-check the
+reference whenever I upgrade.
 
 ## Why I changed the scheduling knobs
 
-With my configuration, a task enters the candidate pool when it is at least six
-hours idle and no more than 30 days old. `max_rollouts_per_startup` then limits
-Codex to eight claimed candidates during that startup pass.
+With my config, a task qualifies once it has been idle for at least six hours
+and is under 30 days old. `max_rollouts_per_startup` caps each startup pass at
+eight claimed tasks.
 
-Suppose I finish task A at 10:00. A new root task at noon will not select it for
-extraction because only two hours have passed. If I start another root task at
-17:00, task A is old enough to qualify. If eight newer eligible tasks are already
-ahead of it, a later startup can pick it up, provided it has not aged beyond 30
-days.
+Say I finish task A at 10:00. A new root task at noon skips it because only two
+hours have passed. Start another root task at 17:00 and task A qualifies. Even
+if eight newer tasks sit ahead of it in line, a later startup can still pick it
+up as long as it hasn't passed the 30-day cutoff.
 
-`max_rollouts_per_startup = 8` lets one background pass process up to eight prior
-rollout candidates. Prompt construction is separate, so Codex does not inject all
-eight transcripts into every task.
+Raising `max_rollouts_per_startup` to `8` only expands how many old rollouts one
+background pass can process. Prompt building is separate, so Codex isn't dumping
+eight full transcripts into your next prompt.
 
-`max_unused_days = 90` controls how long a Phase 1 output stays eligible after
-Codex cites it. If Codex has never cited it, `0.145.0` uses the source task's last
-update time. The same setting lets startup prune stale, unselected database rows.
-This setting does not directly expire the generated Markdown files. I kept the
-longer window because I switch between projects. I accept that it may also
-preserve an old decision for longer.
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/state/src/runtime/memories.rs">The tagged memory runtime</SourceLink>
-contains those selection and pruning rules.
-
-I verify the current state before relying on a memory.
+`max_unused_days = 90` controls how long a Phase 1 memory stays eligible after
+Codex cites it, or after the source task's last update if it was never cited. In
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/state/src/runtime/memories.rs">the memory runtime</SourceLink>,
+that same window also lets startup prune stale unselected rows from the
+database. It doesn't directly expire the Markdown files. I picked 90 days
+because I bounce between repos and sometimes go weeks without touching a
+project. The flip side is that an outdated decision can hang around longer, so I
+still verify current state before trusting a memory.
 
 ### A failed quota check does not block startup
 
-`min_rate_limit_remaining_percent = 10` does not reserve 10 percent of my quota.
-When Codex obtains a backend rate-limit snapshot, every reported primary or
-secondary window must clear the threshold before the memory pass starts. If
-Codex cannot check the snapshot, `0.145.0` still allows startup to continue.
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/memories/write/src/guard.rs">The tagged rate-limit guard</SourceLink>
-shows that check.
+`min_rate_limit_remaining_percent = 10` doesn't reserve 10 percent of your
+quota. When Codex gets a backend rate-limit snapshot, every reported primary or
+secondary window has to sit above that threshold before the memory pass starts.
+If Codex can't fetch the snapshot at all,
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/memories/write/src/guard.rs">the rate-limit guard in `0.145.0`</SourceLink>
+lets startup keep going.
 
-I lowered the default from `25` because I prefer to run more memory passes while
-each reported rate-limit window remains above 10 percent. The setting cannot
-guarantee that the same amount remains after extraction and consolidation
-finish.
+I dropped it from `25` to `10` so background passes don't get skipped while I
+still have plenty of headroom. It won't guarantee you still have 10 percent left
+once extraction and consolidation finish.
 
 ### Tool-heavy sessions stay eligible
 
-Most of my useful coding tasks use MCP, web search, or tool search. With
-`disable_on_external_context = false`, those tasks can still contribute to
-memory. Setting it to `true` marks the whole task `polluted` and excludes it from
-memory generation. Codex does not filter only the external snippets.
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/stream_events_utils.rs">The tagged external-context handling</SourceLink>
-shows that thread-level behavior.
+Almost every useful coding session I run touches MCP, web search, or tool
+search. Leaving `disable_on_external_context = false` keeps those sessions in
+the memory pool. Flipping it to `true` doesn't strip out external snippets; in
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/core/src/stream_events_utils.rs">`stream_events_utils.rs`</SourceLink>,
+it flags the whole thread `polluted` and excludes the entire task.
 
-I keep the global value `false` and use `/memories` for exceptions. If a task is
-sensitive, noisy, or disposable, I can prevent that task from becoming memory
-input without discarding every tool-heavy session.
+I leave the global switch `false` and use `/memories` for one-offs. If a thread
+is noisy, sensitive, or throwaway, I exclude that thread without throwing out
+every MCP session I run.
 
-With this setting, external tool output can influence generated memory. OpenAI
-says Codex redacts secrets from generated memory fields, but also warns users not
-to put secrets in memory and to review the local files before sharing them.
+The trade-off is that external tool output can end up shaping generated
+memories. OpenAI says Codex redacts secrets during extraction, and also warns
+you not to store secrets in memory and to review local files before sharing
+them.
 
 ## Dedicated memory tools
 
-With the `memories` feature and `use_memories` enabled, `dedicated_tools = true`
-adds four tools to Codex's native extension surface:
+With `memories` and `use_memories` on, setting `dedicated_tools = true` exposes
+four built-in tools from
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/ext/memories/src/tools/mod.rs">the memory-tool registry</SourceLink>:
 
 | Tool                       | What I use it for                                      |
 | -------------------------- | ------------------------------------------------------ |
@@ -181,41 +174,38 @@ adds four tools to Codex's native extension surface:
 | `memories.read`            | Read the relevant file or line range                   |
 | `memories.add_ad_hoc_note` | Record an explicit remember, update, or forget request |
 
-The
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/ext/memories/src/tools/mod.rs">tagged memory-tool registry</SourceLink>
-defines all four. They are local, namespaced Codex tools, not MCP tools. I do not
-install a server or manage another process.
+They're local namespaced Codex tools, not an MCP server, so there's nothing
+extra to install or keep running.
 
-Normally I ask in plain language:
+Usually I just ask in plain English:
 
 ```text title="Recall prior work"
 Search your memories for the Vercel deployment issue we solved,
 then read the most relevant result.
 ```
 
-For an explicit update:
+Or when I want to save something explicitly:
 
 ```text title="Add a durable note"
 Remember that this repository validates MDX with bun run mdx:check.
 ```
 
-The tool description tells Codex to use this operation only after an explicit
-request to remember, update, or forget something. The handler requires a
-timestamp-shaped Markdown filename and refuses to overwrite an existing file. It
-does not rewrite `MEMORY.md` in place. A later consolidation pass can incorporate
-the note.
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/ext/memories/src/tools/ad_hoc_note.rs">The tagged note-tool implementation</SourceLink>
-defines the agent-facing instruction, while the
-<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/ext/memories/src/local/ad_hoc_note.rs">local note backend</SourceLink>
-enforces new-file creation.
+Per
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/ext/memories/src/tools/ad_hoc_note.rs">the tool prompt</SourceLink>,
+Codex should only call `add_ad_hoc_note` when you explicitly ask it to remember,
+update, or forget something.
+<SourceLink href="https://github.com/openai/codex/blob/rust-v0.145.0/codex-rs/ext/memories/src/local/ad_hoc_note.rs">The local backend</SourceLink>
+requires a timestamped Markdown filename and refuses to overwrite an existing
+file. It doesn't edit `MEMORY.md` directly; a later consolidation pass folds the
+note in.
 
-The `0.145.0` configuration type includes this flag, and it works in my installed
-build. The public configuration reference did not list it on July 23, 2026, so I
-would recheck it after an upgrade rather than treat it as a permanent contract.
+`dedicated_tools` is in `0.145.0` and works on my machine, though it
+wasn't documented in the public config reference on July 23, 2026. I'll recheck
+it on upgrades rather than assume it's permanent.
 
 ## Memory in my workflow
 
-I give each kind of context one home:
+I give each kind of context one job:
 
 | Layer                        | What belongs there                                                          |
 | ---------------------------- | --------------------------------------------------------------------------- |
@@ -225,37 +215,35 @@ I give each kind of context one home:
 | MCP, apps, and live tools    | Current external state from GitHub, calendars, deployment systems, and docs |
 | Fresh verification           | Versions, runtime output, repository state, and other facts that can drift  |
 
-With this split, I am less likely to mistake a remembered preference for a
-repository rule or an old deployment result for current state.
+Keeping those buckets separate stops a half-remembered preference from acting
+like a repo rule, or last week's deploy status from posing as today's.
 
-At the start of a task, I let the injected memory summary provide broad context.
-If the request depends on an earlier decision, I ask Codex to search and read the
-supporting memory instead of guessing from the summary. During ordinary work, I
-do not create a note after every turn. I leave that volume to the background
-extractor.
+When a task starts, I let the injected memory summary give rough orientation. If
+the work depends on an earlier call we made, I tell Codex to search and read the
+actual memory file instead of guessing from the summary. I don't drop manual
+notes every turn; the background extractor can handle that churn.
 
-I reserve explicit notes for facts an automatic summary might miss, such as a
-personal preference or a recurring failure. I also use one when a decision
-changes. Hard project requirements go into the repository instead.
+I save manual notes for things an automatic summary is likely to drop, like a
+personal preference, a recurring bug, or a decision I just reversed. Real
+project rules go into the repo instead.
 
 ## Results so far
 
-While writing this post, I used the injected memory to recover the Blog's earlier
-Humanizer workflow and bilingual parity rules. I then inspected the repository
-and found a route-specific end-to-end test that would fail when the new article
-became featured. I avoided reconstructing that context by hand and read the local
-Markdown to check the evidence behind the summary.
+Even while writing this post, injected memory pulled back the blog's earlier
+Humanizer workflow and bilingual parity rules. Checking the repo next caught a
+route-specific end-to-end test that would have broken as soon as this article
+became the newest post. I didn't have to reconstruct any of that from scratch,
+and I opened the local Markdown file to verify what the summary was pointing at.
 
-I still give up the fine-grained observation timeline I had with `claude-mem`.
-Codex memory can arrive hours later, the dedicated search is substring-based, and
-a 90-day consolidation window can bring back stale context. ChatGPT web memory
-also remains separate, so this is not one universal memory across every OpenAI
-surface.
+I do miss the turn-by-turn observation timeline I got from `claude-mem`. Codex
+memory lags by hours, its built-in search is plain substring matching, and a
+90-day window can occasionally drag back stale context. ChatGPT web memory is
+still completely separate too.
 
-I am not ready to claim a productivity percentage from this setup. I judge it by
-whether I spend less time reconstructing decisions and whether Codex avoids
-repeating failures it already solved. If old context becomes noisy, I will lower
-`max_unused_days` to `60` before adding another memory system.
+I haven't tried to measure a productivity percentage. What matters to me is
+spending less time re-explaining old decisions and seeing fewer repeat bugs
+Codex already fixed once. If stale notes start getting noisy, I'll dial
+`max_unused_days` down to `60` before reaching for another memory tool.
 
 ## Sources
 

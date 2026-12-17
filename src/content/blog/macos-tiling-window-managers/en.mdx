@@ -1,13 +1,13 @@
 import tierList from "../../../../public/images/blog/macos-tiling-window-managers/tier-list.webp";
 
-I have run six tiling window managers on macOS: yabai with skhd, AeroSpace,
-rift, OmniWM, Spaceman, and dinky. dinky is the one I use today. It feels like a
-part of macOS that was missing.
+I've used six tiling window managers on macOS: yabai with skhd, AeroSpace, rift,
+OmniWM, Spaceman, and dinky. Today I'm on dinky. It feels like the part of macOS
+that Apple forgot to ship.
 
-The short version is a
+I posted the short version as a
 <SourceLink href="https://x.com/exsesx/status/2125644566011265072">tier list on X</SourceLink>.
-This is the long one: where each tool sits, and the engineering decision that
-put it there.
+Here's the longer breakdown of where each one landed and the technical trade-off
+behind it.
 
 <Figure
   src={tierList}
@@ -35,17 +35,17 @@ put it there.
 | B    | yabai with skhd | The original power tool. Its best features still ask you to weaken SIP       |
 | D    | OmniWM          | Capable, but it tries to be an entire desktop shell                          |
 
-This ranks daily drivers, not importance. yabai and AeroSpace paved the way for
-everything above them, and dinky's credits list both by name.
+I ranked these as daily drivers, not by influence. yabai and AeroSpace proved
+out most of the ideas here, and dinky credits both by name.
 
-## One question sorts all six
+## Where hidden windows go
 
-When a workspace is not on screen, where do its windows go?
+When a workspace leaves the screen, where do its windows go?
 
-macOS has its own answer, Spaces, but no public way to control them. AeroSpace's
-guide says it plainly:
-<SourceLink href="https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces">"Apple doesn't provide public API to communicate with Spaces."</SourceLink>
-Every tool here is a way around that sentence.
+macOS already has Spaces, just no public way to control them. As the
+<SourceLink href="https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces">AeroSpace guide</SourceLink>
+puts it, "Apple doesn't provide public API to communicate with Spaces." Every
+tool on this list is a different workaround for that limit.
 
 ```mermaid
 flowchart TD
@@ -61,20 +61,20 @@ flowchart TD
   class dinky focus
 ```
 
-Parking is a trick with a visible seam. macOS refuses to move a window fully off
-screen, so every hidden window keeps a one-pixel sliver at a bottom corner of
-your display. Switching workspaces shuffles windows in and out of that corner.
-It is instant, because all it asks of macOS is a move. But as far as macOS
-knows, everything still lives on one desktop. Mission Control shows every window
-from every workspace at once, and a window manager that crashes leaves its
-windows stranded off screen.
+Parking works, though you can always feel the trick. macOS refuses to move a
+window fully off screen, so every hidden window leaves a one-pixel sliver in a
+bottom corner of your display. Switching workspaces shuffles windows in and out
+of that corner. The switch is instant because macOS only has to move windows
+around, yet the system still thinks everything lives on one desktop. Mission
+Control dumps every window from every workspace onto the screen at once, and if
+the window manager crashes, those hidden windows stay stranded off screen.
 
-A real Space has no seam. The windows are on another desktop, nothing waits in a
-corner, and Mission Control and Cmd-Tab agree with you about where things are.
-The catch is that Spaces belong to the Dock, so you either get inside the Dock
-or persuade it.
+Real Spaces avoid all of that. Hidden windows sit on another desktop, nothing
+hides in a corner, and Mission Control and Cmd-Tab match what you see. The catch
+is that Dock owns Spaces, so a window manager has to either get inside Dock or
+persuade it to switch.
 
-Each branch has its own price:
+Here's what each approach costs:
 
 | Tool      | Workspaces    | SIP                          | Private APIs                           | Language       | First release  |  Stars |
 | --------- | ------------- | ---------------------------- | -------------------------------------- | -------------- | -------------- | -----: |
@@ -85,221 +85,220 @@ Each branch has its own price:
 | Spaceman  | Virtual       | On                           | One symbol                             | Rust           | August 2026    |    536 |
 | dinky     | Native Spaces | On                           | SkyLight, plus a synthetic Dock swipe  | Swift          | September 2026 |    159 |
 
-The one symbol is `_AXUIElementGetWindow`, which maps an Accessibility element
-to a window ID. Everything else AeroSpace and Spaceman do goes through the public
-Accessibility API.
+That single symbol in AeroSpace and Spaceman is `_AXUIElementGetWindow`, which
+maps an Accessibility element to a window ID. Everything else they do goes
+through the public Accessibility API.
 
-## yabai and skhd: reaching into the Dock
+## yabai and skhd
 
 yabai is the oldest tool here, first released as
 <SourceLink href="https://github.com/asmvik/yabai/releases/tag/v1.0.0">v1.0.0 in June 2019</SourceLink>.
-I ran it with skhd for hotkeys and with System Integrity Protection partly
-disabled.
+I ran it with skhd for hotkeys and System Integrity Protection partly disabled.
 
-It wants SIP off for a specific reason. The author's
-<SourceLink href="https://github.com/asmvik/yabai/issues/1863">write-up on the issue tracker</SourceLink>
-puts it in one line: "The entire spaces system in macOS is implemented in
-Dock.app." The Dock's connection to the WindowServer has elevated privileges, so
-yabai loads a scripting addition into the Dock process to borrow them. The
-injection lives in memory and changes no file on disk.
+The author explained why SIP gets in the way in an
+<SourceLink href="https://github.com/asmvik/yabai/issues/1863">issue write-up</SourceLink>,
+noting that "The entire spaces system in macOS is implemented in Dock.app."
+Dock's connection to the WindowServer carries elevated privileges, so yabai
+loads a scripting addition into the Dock process in memory to borrow them.
+Nothing on disk gets touched.
 
-That addition unlocks the features in the
-<SourceLink href="https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection">SIP section of the wiki</SourceLink>:
-moving, creating, and destroying Spaces, window transparency and animations,
-sticky windows, and more. On Apple silicon the price is filesystem protections,
-debugging restrictions, and NVRAM protection turned off, plus a boot argument.
+That scripting addition unlocks the features listed on the
+<SourceLink href="https://github.com/asmvik/yabai/wiki/Disabling-System-Integrity-Protection">yabai SIP wiki</SourceLink>,
+including moving, creating, and destroying Spaces, window transparency, custom
+animations, and sticky windows. On Apple silicon, turning it on means disabling
+filesystem protections, debugging restrictions, and NVRAM protection, plus
+setting a boot argument.
 
-yabai runs fine with SIP on if you skip those features, but they are the reason
-to pick yabai. I ran it with SIP relaxed, and there is no way that does not
-bother you at least a little. That is why it is in B.
+You can run yabai with SIP on and skip those features, though they're the whole
+reason to pick yabai in the first place. I ran it with SIP relaxed, and it
+always sat in the back of my mind. That's why it lands in B.
 
-skhd is a small hotkey daemon with a one-line-per-binding config, a natural fit
-for yabai's CLI-only design. Its README now says the repository is in
-maintenance mode.
+skhd pairs well with yabai's CLI-only design thanks to its one-line-per-binding
+config. Its README now notes that the repo is in maintenance mode.
 
-## AeroSpace: do not use Spaces at all
+## AeroSpace
 
-AeroSpace took the opposite route in 2023. It ignores native Spaces and
-<SourceLink href="https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces">emulates its own</SourceLink>:
-"if the workspace isn't active then all of its windows are placed outside the
+AeroSpace went the other way in 2023. It skips native Spaces and
+<SourceLink href="https://nikitabobko.github.io/AeroSpace/guide#emulation-of-virtual-workspaces">emulates its own</SourceLink>,
+so "if the workspace isn't active then all of its windows are placed outside the
 visible area of the screen, in the bottom right or left corner."
 
-macOS will not let a window leave the screen completely, and the guide admits
-the artifact: "You will still be able to see a 1 pixel vertical line of 'hidden'
-windows." In exchange, switching is instant, there is no 16-Space limit, and the
+Because macOS won't let a window leave the screen completely, the guide warns
+that "You will still be able to see a 1 pixel vertical line of 'hidden'
+windows." In exchange, switching is instant, there's no 16-Space limit, and the
 <SourceLink href="https://github.com/nikitabobko/AeroSpace">README</SourceLink>
-can promise that "AeroSpace will never require you to disable SIP."
+promises that "AeroSpace will never require you to disable SIP."
 
-The guide even recommends turning "Displays have separate Spaces" off: "Spaces
-are just cursed in macOS. The less Spaces you have, the better macOS behaves."
-yabai requires the same setting on.
+The guide even tells you to turn "Displays have separate Spaces" off ("Spaces
+are just cursed in macOS. The less Spaces you have, the better macOS behaves.").
+yabai requires that exact setting turned on.
 
-AeroSpace also brought an i3-style tree, a TOML config, and a CLI-first design
-with a documented socket protocol. Its influence shows: rift and Spaceman park
-windows at a bottom corner the same way, and dinky follows AeroSpace's query
-commands so bar scripts keep working. It is good, it is still in public beta
-after three years, and I think it could be better. For me that is B.
+AeroSpace also popularized the i3-style tree, TOML config, and CLI-first socket
+protocol that newer tools borrow. rift and Spaceman both park windows in a
+bottom corner the same way, and dinky mirrors AeroSpace's query commands so
+status-bar scripts keep working. It's solid, still in public beta after three
+years, and I think newer tools have pushed the idea further. For me that's B.
 
-## rift: private APIs on purpose
+## rift
 
-rift is written in Rust. It keeps the virtual-workspace model and drops the
-restraint about private APIs. Its
+rift is written in Rust. It keeps virtual workspaces and drops the reluctance
+around private APIs. Its
 <SourceLink href="https://github.com/acsandmann/rift/blob/main/manifesto.md">manifesto</SourceLink>
 calls them "far more stable and reliable than the public (accessibility) api",
 and
 <SourceLink href="https://github.com/acsandmann/rift/blob/main/src/sys/skylight.rs">`skylight.rs`</SourceLink>
-declares about 60 SkyLight symbols. SIP stays on. On native Spaces the manifesto
-is blunt: "this is impossible without disabling sip." dinky later found a way
-around that.
+declares about 60 SkyLight symbols while leaving SIP on. On native Spaces the
+manifesto says "this is impossible without disabling sip", which held true until
+dinky showed up.
 
-rift has the widest layout choice of the virtual-workspace tools: traditional,
-BSP, stack, master-stack, scrolling, and floating, each selectable per
-workspace. It also has a menu bar indicator, gestures, and hot reload.
+Among the virtual-workspace tools, rift gives you the most layouts: traditional,
+BSP, stack, master-stack, scrolling, and floating, each configurable per
+workspace. You also get a menu bar indicator, trackpad gestures, and hot reload.
 
-It plans for its own crash, too. A window manager that parks windows off screen
-strands them if it dies, so rift runs
+It even plans for its own crash. Parking windows off screen means a hard crash
+leaves them stuck there, so rift spawns
 <SourceLink href="https://github.com/acsandmann/rift/blob/main/src/sys/window_recovery.rs#L1-L35">a separate recovery process</SourceLink>.
-The source comment gives the reason: "neither destructors nor signal handlers
-run after SIGKILL."
+As the comment puts it, "neither destructors nor signal handlers run after
+SIGKILL."
 
-rift is great. Its roadmap still calls it beta, and for me it is not quite there
-yet.
+I really like rift. The roadmap still calls it beta, and in daily use it still
+feels slightly short of S for me.
 
-## Spaceman: a tile is not a window
+## Spaceman
 
-Spaceman comes from Anomaly, the team behind OpenCode. They have given us some
-cool software lately, Hex and Rune included.
+Spaceman comes from Anomaly, the team behind OpenCode. They've been shipping
+good macOS software lately, Hex and Rune included.
 
-It starts from a bug you only meet with native tabs. The project's
-<SourceLink href="https://github.com/anomalyco/spaceman/blob/4c1df8b71e9a0ea2a95fc790144ea15d728f1273/PLAN.md">plan</SourceLink>
-describes it: selecting a Ghostty tab "exposes a different Accessibility window
-identity even though the user still sees one terminal window." A window manager
-that treats each identity as a tile can split your terminal in half.
+It grew out of a bug you only hit with native app tabs. According to their
+<SourceLink href="https://github.com/anomalyco/spaceman/blob/4c1df8b71e9a0ea2a95fc790144ea15d728f1273/PLAN.md">project plan</SourceLink>,
+picking a Ghostty tab "exposes a different Accessibility window identity even
+though the user still sees one terminal window." A window manager that maps each
+identity to its own tile can split your terminal in half just because you
+switched tabs.
 
-Spaceman separates the two ideas. A logical slot "owns one place in the layout,
-while its current physical `AXWindow` binding is replaceable." When a tab switch
-swaps the underlying window, the slot keeps its place, size, and workspace.
+Spaceman splits the tile from the window. A logical slot "owns one place in the
+layout, while its current physical `AXWindow` binding is replaceable." When a
+tab switch swaps the underlying window, the slot holds its position, size, and
+workspace.
 
-It parks windows like AeroSpace does, with more care. Per the
+It parks windows like AeroSpace, just with better guardrails. As described in
+the
 <SourceLink href="https://github.com/anomalyco/spaceman/blob/4c1df8b71e9a0ea2a95fc790144ea15d728f1273/docs/features/workspaces.md">workspace notes</SourceLink>,
-the original frame is written to `parked-windows.json` before a window moves. A
-switch reveals the incoming windows first and parks the outgoing ones after, so
-the bare desktop never flashes, and it rolls back if the window server does not
-confirm the reveal within 300 ms. On the development branch, a window that
-un-parks itself twice in five minutes becomes
+it saves each window's original frame to `parked-windows.json` before moving it.
+When you switch workspaces, it reveals the incoming windows before parking the
+outgoing ones so the bare desktop never flashes, and rolls back if the window
+server doesn't confirm within 300 ms. On the development branch, a window that
+un-parks itself twice in five minutes gets marked
 <SourceLink href="https://github.com/anomalyco/spaceman/blob/4c1df8b71e9a0ea2a95fc790144ea15d728f1273/docs/compatibility.md">parking-exempt</SourceLink>
-for the session and stays visible.
+for the session and stays put.
 
-I adopted Spaceman's shortcut design everywhere: one base modifier, and every
-move action is the same chord plus Shift.
+I copied Spaceman's shortcut layout into all my other configs. One base
+modifier, and every move action is the same chord plus Shift.
 
-Two things keep it in A. It is fast, yet still feels slightly less native than
-real Spaces. And it has no accordion layout, a mode I think is great. When
-Spaceman adds one, it becomes my first choice after dinky. It is already where I
-would switch if Apple breaks dinky somehow.
+Two things hold it in A. Even fast window parking still feels slightly less
+native than real Spaces, and Spaceman has no accordion layout yet, which I use
+constantly. Once it adds accordion, it jumps to my #2 spot. It's already my
+backup if a macOS update breaks dinky.
 
-## OmniWM: the everything app
+## OmniWM
 
-OmniWM is in D, and it is not a bad program. It has an active community, and its
+OmniWM sits in D, though it isn't bad software. It has an active community, and
+its
 <SourceLink href="https://github.com/OmniNull/OmniWM/blob/main/website/src/content/docs/developers/architecture.md">developer docs</SourceLink>
-describe a serious architecture: one commit path for all state, and layout plans
-that are dropped when they go stale.
+describe a serious design with one commit path for state and layout plans that
+cancel cleanly when they go stale.
 
-My problem is scope. The
+My issue is scope. The
 <SourceLink href="https://github.com/OmniNull/OmniWM/blob/main/README.md">README</SourceLink>
-lists fourteen highlights, and tiling is two of them. The rest include a window
-switcher, a Quake-style terminal powered by Ghostty, app theming, a command
-palette, menu bar icon hiding "similar to Ice", a keep-awake feature "similar to
-Caffeine", and an interactive workspace bar. The docs add clipboard history, a
-Dynamic Island, and a scriptable desktop shell with 29 default widgets.
+lists fourteen highlights, and only two are about tiling. The rest cover a
+window switcher, a Quake-style Ghostty terminal, app theming, a command palette,
+menu bar icon hiding "similar to Ice", a keep-awake mode "similar to Caffeine",
+and an interactive workspace bar. The docs go further with clipboard history, a
+Dynamic Island, and a scriptable desktop shell packing 29 default widgets.
 
-I already have a launcher and a terminal that I chose on purpose. I want my
-window manager to move rectangles. OmniWM suits someone who wants one app to own
-the whole desktop. That is not me, so I uninstalled it.
+I already picked my launcher and terminal on purpose. I want my window manager
+to move rectangles and stay out of the way. OmniWM makes sense if you want one
+app to own the whole desktop, which isn't me, so I uninstalled it.
 
-## dinky: real Spaces, SIP on
+## dinky
 
-dinky does what rift's manifesto called impossible. It tiles windows on native
-Spaces, switches between them quickly, and
+dinky pulled off the thing rift's manifesto called impossible. It tiles real
+macOS Spaces, switches between them in a blink, and
 <SourceLink href="https://dinky.rodeo/">injects nothing into the Dock</SourceLink>.
 
-The trick is that dinky hands the Dock an input event. It posts a synthetic Dock
-swipe, the event a trackpad swipe between Spaces produces. On macOS 27 the swipe
-carries a velocity high enough that the Dock skips the slide animation. The site
-puts the result at "about 70 ms instead of half a second."
+Instead of injecting code, dinky sends the Dock a synthetic trackpad swipe. On
+macOS 27, a high enough swipe velocity makes the Dock skip its slide animation,
+which the site puts at "about 70 ms instead of half a second."
 
-That number traces back to the author's
-<SourceLink href="https://github.com/mikker/Dinky/blob/93eaac5ce57eaa8ad2932698f4602c03606f82eb/RESULTS.md">measurement notes</SourceLink>:
-a median of 66 ms for the swipe against 558 ms for a synthetic Control-Arrow, in
-a virtual machine, measured to the moment the system reports the new Space. A
-later run on real hardware with SIP on and two displays logged 93 to 176 ms
-across ten switches. On my Mac, switching by hotkey feels instant.
+The author's
+<SourceLink href="https://github.com/mikker/Dinky/blob/93eaac5ce57eaa8ad2932698f4602c03606f82eb/RESULTS.md">measurement notes</SourceLink>
+show a 66 ms median for the swipe against 558 ms for a synthetic Control-Arrow
+in a VM, measured until macOS reports the new Space. A later test on real
+hardware with SIP on and two displays logged 93 to 176 ms over ten switches. On
+my Mac, hitting a workspace hotkey feels instant.
 
-The source comments explain the tuning. On older macOS versions the swipe
-velocity is pinned to 50, and
-<SourceLink href="https://github.com/mikker/Dinky/blob/93eaac5ce57eaa8ad2932698f4602c03606f82eb/Sources/DinkyPrivate/switch.m#L94-L101">the reason is written down</SourceLink>:
-"At 200 or more macOS skips the animation and never tells the windows of the
-Space it lands on that they are visible again, so apps that stop drawing while
-hidden, like Ghostty, stay blank." dinky also tags its own synthetic events with
-the bytes `0x44494E4B`, "DINK" in ASCII, so it never mistakes them for your
+On older macOS versions, dinky caps the swipe velocity at 50. As a
+<SourceLink href="https://github.com/mikker/Dinky/blob/93eaac5ce57eaa8ad2932698f4602c03606f82eb/Sources/DinkyPrivate/switch.m#L94-L101">comment in `switch.m`</SourceLink>
+explains, "At 200 or more macOS skips the animation and never tells the windows
+of the Space it lands on that they are visible again, so apps that stop drawing
+while hidden, like Ghostty, stay blank." It also tags its synthetic events with
+`0x44494E4B` ("DINK" in ASCII) so it never confuses them with your own trackpad
 swipes.
 
-Moving a window between Spaces is the other half. Apple's SkyLight framework
-does not export the function dinky needs, so dinky
-<SourceLink href="https://github.com/mikker/Dinky/blob/93eaac5ce57eaa8ad2932698f4602c03606f82eb/Sources/DinkyPrivate/skylight.m">walks the framework's symbol table at runtime</SourceLink>
+Moving windows between Spaces is the other half. Apple's SkyLight framework
+doesn't export the function dinky needs, so dinky
+<SourceLink href="https://github.com/mikker/Dinky/blob/93eaac5ce57eaa8ad2932698f4602c03606f82eb/Sources/DinkyPrivate/skylight.m">walks SkyLight's symbol table at runtime</SourceLink>
 to find it. On macOS 27 it also creates and removes Spaces to match your
-workspace count. On macOS 26 it refuses to, after
-<SourceLink href="https://github.com/mikker/Dinky/issues/87">an issue</SourceLink>
-where the Dock was left with a phantom desktop.
+workspace count. On macOS 26 it refuses to touch them after
+<SourceLink href="https://github.com/mikker/Dinky/issues/87">a bug</SourceLink>
+left the Dock stuck with a phantom desktop.
 
-In daily use that earns the S:
+In daily use, that adds up to S:
 
-- Mission Control, the Dock, and Cmd-Tab all see the same workspaces I do.
-- Nothing is parked off screen, so there is no sliver at the corner and nothing
-  to strand after a crash.
-- It has an accordion mode, a scrolling layout, and a master layout.
-- Small things are right: window animations and a proper Dark Mode app icon.
+- Mission Control, the Dock, and Cmd-Tab all agree with my workspaces.
+- Nothing sits parked off screen, so there's no corner sliver and nothing gets
+  stranded after a crash.
+- It ships accordion, scrolling, and master layouts.
+- The small stuff is right too, including window animations and a proper Dark
+  Mode app icon.
 
-The author is upfront about the state of it: "early, in daily use by its author
-on macOS 27. Expect rough edges." I see an occasional flicker on a Space switch,
-which I suspect is macOS redrawing the desktop. Cmd-Tab to an app on another
-Space is slower than a direct hotkey, because macOS activates the app first and
-dinky follows. There is no gapless fullscreen. And the whole design
-rests on private calls. The site says so: "A macOS update can break them."
+The author calls it "early, in daily use by its author on macOS 27. Expect rough
+edges." I still see an occasional flicker on Space switches, probably macOS
+redrawing the desktop. Cmd-Tabbing to an app on another Space lags behind a
+direct hotkey because macOS activates the app first and dinky catches up.
+There's no gapless fullscreen, and the whole thing rests on private calls. As
+the site warns, "A macOS update can break them."
 
-I accept that trade. dinky is two months old and has shipped 33 releases in 59
-days.
+I'll take that trade. The project is two months old and has already cut 33
+releases in 59 days.
 
-## An honorable mention: FlashSpace
+## FlashSpace
 
 <SourceLink href="https://github.com/wojciech-kulik/FlashSpace">FlashSpace</SourceLink>
-is not on the tier list because it is not a window manager. Its README calls it
-a "virtual workspace manager", and it answers the hiding question a fourth way:
-it hides the apps. You assign apps to workspaces, and a switch shows those and
-hides the rest with the hide macOS already has, the one behind Cmd-H.
+isn't on the tier list because it doesn't tile windows. Its README calls it a
+"virtual workspace manager", and it solves the hiding problem a fourth way by
+hiding apps. You assign apps to workspaces, and switching shows those apps while
+hiding everything else with macOS's normal Cmd-H hide.
 
-The trade-off is in the README under its own heading, "No Support For Individual
-App Windows Per Workspace". Hiding works on a whole app, so all of its windows go
-together. The reason given is "the lack of a public API in macOS to hide specific
-windows." In return nothing is parked in a corner, and the README can call the
-approach "hack-free" and say it "doesn't break other features in the system like
+The README gives the main trade-off its own heading, "No Support For Individual
+App Windows Per Workspace". Because macOS hides whole apps ("the lack of a
+public API in macOS to hide specific windows"), all of an app's windows move
+together. Nothing gets parked in a corner, though, so the README can call it
+"hack-free" and note that it "doesn't break other features in the system like
 Mission Control."
 
-FlashSpace was my default for a long time, and I still think it is great. Since
-I am handing out grades: I have contributed to both FlashSpace and rift.
+FlashSpace was my default for a long time, and I still like it. In fairness,
+since I'm handing out grades, I've contributed to both FlashSpace and rift.
 
 ## Where this leaves me
 
-dinky is my daily driver. rift and Spaceman stay installed, and AeroSpace and
-yabai keep my respect and a place in the config repository.
+dinky is what I run every day. rift and Spaceman stay installed, and my
+AeroSpace and yabai configs are still in my dotfiles repo.
 
-All four configs share one keymap, so switching tools costs one app launch. That
-is my insurance against the private-API risk: if a macOS update breaks dinky,
-Spaceman is one click away with nothing to relearn.
-
-The caveat is time. Two of these six tools did not exist four months ago, and
-dinky is two months old. I will see which one still feels right after a few
-macOS updates.
+All four share the same keymap, so switching costs one app launch. That's how I
+hedge the private-API risk. Two of these six tools didn't exist four months ago,
+and dinky is barely two months old, so if a macOS update breaks it tomorrow,
+Spaceman is one launch away with nothing to relearn.
 
 ## Sources
 
