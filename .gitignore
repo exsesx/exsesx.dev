@@ -10,7 +10,7 @@
 /.next/
 /out/
 /next-env.d.ts
-tsconfig.tsbuildinfo
+*.tsbuildinfo
 
 # production
 /build
