@@ -10,8 +10,8 @@ Built with Next.js 16 and React 19, deployed on [Vercel](https://vercel.com).
 - **Next.js 16.4** — App Router, React Compiler, and typed routes
 - **React 19.3**, **Tailwind CSS 4**, **Base UI**, and **Lucide React**
 - Native CSS motion and a tiered glass system, with refractive effects progressively enhanced where supported
-- **TypeScript 7.0.2** through Next's CLI checker and **Biome** for linting and formatting
-- **Bun 1.4.4** for package management and scripts
+- **TypeScript 7.1.2** through Next's CLI checker and **Biome** for linting and formatting
+- **Bun 1.5.0** for package management, incremental type checks, and parallel tests
 - **Pele 1.6** for Mermaid flowcharts with CSS themes and responsive layouts
 
 ## Development
@@ -34,11 +34,11 @@ The CV endpoint (`/api/resume/pdf`) proxies a resume from RXResume and needs
 bun run biome:check
 bun run mdx:check
 bun run typecheck
-bun test
+bun run test
 bun run build
 ```
 
-CI uses Bun 1.4.4 to run a frozen install, verify dependency deduplication, run
+CI uses Bun 1.5.0 to run a frozen install, verify dependency deduplication, run
 Biome and MDX checks, typecheck, execute the Bun test suite, build for production,
 and run the browser tests on every push to `main` and on pull requests. The
 route-motion browser contract can also be run locally with `bun run test:motion`.
